@@ -9,7 +9,8 @@ import { itemImage, menuImage } from '../../core/utils/menu-images';
 
 interface HomeData {
   featured: { item: MenuItem; category: string }[];
-  categories: { category: MenuCategoryData; count: number }[];
+  /** Categories that have dishes, each pictured by its featured dish (or its first dish). */
+  categories: { category: MenuCategoryData; item: MenuItem }[];
 }
 
 @Component({
@@ -35,10 +36,11 @@ export class HomeComponent {
               featured: menu.items
                 .filter((item) => item.featured)
                 .map((item) => ({ item, category: names.get(item.categoryId) ?? '' })),
-              categories: menu.categories.map((category) => ({
-                category,
-                count: menu.items.filter((item) => item.categoryId === category.id).length,
-              })),
+              categories: menu.categories.flatMap((category) => {
+                const dishes = menu.items.filter((item) => item.categoryId === category.id);
+                const item = dishes.find((dish) => dish.featured) ?? dishes[0];
+                return item ? [{ category, item }] : [];
+              }),
             };
           }),
         ),
@@ -59,7 +61,11 @@ export class HomeComponent {
     this.retry$.next();
   }
 
-  trackById(_: number, entry: { item: MenuItem } | { category: MenuCategoryData }): string {
-    return 'item' in entry ? entry.item.id : entry.category.id;
+  trackById(_: number, entry: { item: MenuItem }): string {
+    return entry.item.id;
+  }
+
+  trackByCategory(_: number, entry: { category: MenuCategoryData }): string {
+    return entry.category.id;
   }
 }

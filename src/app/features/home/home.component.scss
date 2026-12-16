@@ -37,44 +37,86 @@
   border-radius: var(--ub-radius-lg);
 }
 
-.home__list,
-.home__tiles {
+.home__list {
   margin: var(--ub-space-5) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.home__tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  gap: var(--ub-space-4);
+// The new category and combo sections and Featured dishes sit closer together than full sections.
+.home__band,
+.home__featured {
+  padding-top: var(--ub-space-7);
 }
 
-.home__tile {
+// Category row: swipeable on phones; from tablet up, items share the row evenly
+// and only scroll if there are too many to fit at their minimum width.
+.home__cats {
   display: flex;
-  flex-direction: column;
-  gap: var(--ub-space-1);
-  height: 100%;
-  padding: var(--ub-space-4) var(--ub-space-5);
-  border: 1px solid var(--ub-color-border);
-  border-radius: var(--ub-radius-lg);
-  background-color: var(--ub-color-surface);
-  color: var(--ub-color-text);
-  text-decoration: none;
+  gap: var(--ub-space-4);
+  margin: var(--ub-space-4) calc(-1 * var(--ub-container-gutter)) 0;
+  padding: var(--ub-space-1) var(--ub-container-gutter) var(--ub-space-2);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--ub-container-gutter);
+  scrollbar-width: thin;
+}
 
-  @include m.hover {
-    border-color: var(--ub-color-accent-strong);
+.home__cat {
+  flex: 0 0 5rem;
+  scroll-snap-align: start;
+
+  @include m.up('md') {
+    flex: 1 1 0;
+    min-width: 6rem;
   }
 }
 
-.home__tile-name {
-  font-weight: var(--ub-font-weight-semibold);
+.home__cat-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ub-space-2);
+  padding-block: var(--ub-space-1);
+  border-radius: var(--ub-radius-md);
+  color: var(--ub-color-text);
+  text-align: center;
+  text-decoration: none;
+
+  @include m.hover {
+    color: var(--ub-color-accent-strong);
+
+    .home__cat-image {
+      border-color: var(--ub-color-accent);
+    }
+  }
 }
 
-.home__tile-desc,
-.home__tile-count {
-  color: var(--ub-color-text-muted);
+.home__cat-image {
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 2px solid var(--ub-color-border);
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--ub-color-surface-muted);
+
+  @include m.up('md') {
+    width: 6rem;
+    height: 6rem;
+  }
+}
+
+.home__cat-name {
   font-size: var(--ub-font-size-small);
+  font-weight: var(--ub-font-weight-semibold);
+  line-height: 1.3;
+}
+
+.home__empty {
+  margin: var(--ub-space-3) 0 0;
+  color: var(--ub-color-text-muted);
 }
 
 .home__error p {
