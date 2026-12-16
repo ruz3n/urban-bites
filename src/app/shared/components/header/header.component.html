@@ -1,0 +1,47 @@
+<header class="site-header" [class.is-open]="menuOpen">
+  <div class="ub-container site-header__bar">
+    <a class="site-header__brand" routerLink="/" aria-label="Urban Bites, home">
+      Urban <span class="site-header__brand-accent">Bites</span>
+    </a>
+
+    <nav *ngIf="hasNavigation" class="site-header__nav" [id]="navId" aria-label="Primary">
+      <ul class="site-header__links" role="list">
+        <li *ngFor="let link of navLinks; trackBy: trackByPath">
+          <a
+            class="site-header__link"
+            [routerLink]="link.path"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: link.exact ?? false }"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu()"
+          >{{ link.label }}</a>
+        </li>
+      </ul>
+      <a
+        *ngIf="primaryAction"
+        class="ub-btn ub-btn--primary site-header__cta"
+        [routerLink]="primaryAction.path"
+        (click)="closeMenu()"
+      >{{ primaryAction.label }}</a>
+    </nav>
+
+    <div class="site-header__tools">
+      <app-cart-indicator [count]="cartCount" [route]="cartRoute"></app-cart-indicator>
+      <button
+        *ngIf="hasNavigation"
+        #menuToggle
+        type="button"
+        class="site-header__toggle"
+        [attr.aria-expanded]="menuOpen"
+        [attr.aria-controls]="navId"
+        (click)="toggleMenu()"
+      >
+        <span class="ub-visually-hidden">{{ menuOpen ? 'Close' : 'Open' }} navigation</span>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path class="site-header__toggle-open" d="M4 8h16M4 16h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          <path class="site-header__toggle-close" d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>

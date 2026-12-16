@@ -1,0 +1,20 @@
+<footer class="site-footer">
+  <div class="ub-container">
+    <div class="site-footer__top">
+      <a class="site-footer__brand" routerLink="/" aria-label="Urban Bites, home">
+        Urban <span class="site-footer__brand-accent">Bites</span>
+      </a>
+
+      <nav *ngIf="navLinks.length" class="site-footer__nav" aria-label="Footer">
+        <ul class="site-footer__links" role="list">
+          <li *ngFor="let link of navLinks; trackBy: trackByPath">
+            <a class="site-footer__link" [routerLink]="link.path">{{ link.label }}</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+    <p class="site-footer__disclaimer">Demo menu created for a technical assessment.</p>
+    <p class="site-footer__legal">&copy; {{ year }} Urban Bites. All rights reserved.</p>
+  </div>
+</footer>

@@ -1,0 +1,166 @@
+@use '../../../../styles/mixins' as m;
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.food-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-lg);
+  background-color: var(--ub-color-surface);
+  box-shadow: var(--ub-shadow-sm);
+  @include m.transition(box-shadow, transform);
+
+  @include m.hover {
+    box-shadow: var(--ub-shadow-md);
+    transform: translateY(-2px);
+  }
+}
+
+.food-card__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background-color: var(--ub-color-surface-muted);
+}
+
+.food-card__image,
+.food-card__placeholder {
+  width: 100%;
+  height: 100%;
+}
+
+.food-card__image {
+  object-fit: cover;
+}
+
+.food-card__placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--ub-color-border-strong);
+}
+
+.food-card__badge {
+  position: absolute;
+  top: var(--ub-space-3);
+  left: var(--ub-space-3);
+}
+
+.food-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--ub-space-4) var(--ub-space-5) var(--ub-space-5);
+}
+
+.food-card__category {
+  margin: 0 0 var(--ub-space-2);
+  color: var(--ub-color-accent-strong);
+  @include m.eyebrow;
+}
+
+.food-card__name {
+  margin: 0 0 var(--ub-space-2);
+  font-size: var(--ub-font-size-h3);
+  line-height: var(--ub-line-height-snug);
+}
+
+.food-card__link {
+  color: inherit;
+  text-decoration: none;
+
+  // Stretch the link over the card so the whole card is one target.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      @include m.focus-ring(-3px);
+    }
+  }
+}
+
+.food-card__description {
+  margin: 0;
+  color: var(--ub-color-text-muted);
+  font-size: var(--ub-font-size-small);
+  @include m.line-clamp(2);
+}
+
+.food-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ub-space-2) var(--ub-space-4);
+  margin-top: auto;
+  padding-top: var(--ub-space-4);
+}
+
+.food-card__price {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ub-space-1);
+  margin: 0;
+}
+
+.food-card__currency {
+  color: var(--ub-color-text-muted);
+  font-size: var(--ub-font-size-label);
+  font-weight: var(--ub-font-weight-semibold);
+  letter-spacing: 0.08em;
+}
+
+.food-card__amount {
+  font-size: 1.25rem;
+  font-weight: var(--ub-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.food-card__veg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ub-space-2);
+  color: var(--ub-color-sage-strong);
+  font-size: var(--ub-font-size-small);
+  font-weight: var(--ub-font-weight-medium);
+}
+
+// Conventional veg mark: a dot inside a square outline.
+.food-card__veg-mark {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+
+  &::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+}
+
+.food-card__actions {
+  // Above the stretched name link so action buttons stay clickable.
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+
+  &:empty {
+    display: none;
+  }
+}

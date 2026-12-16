@@ -1,0 +1,23 @@
+<div class="qty" role="group" [attr.aria-label]="'Quantity of ' + itemName">
+  <button
+    type="button"
+    class="qty__btn"
+    [attr.aria-disabled]="atMin"
+    [attr.aria-label]="'Decrease quantity of ' + itemName"
+    (click)="step(-1)"
+  >
+    <span aria-hidden="true">−</span>
+  </button>
+  <span class="qty__value" [attr.aria-live]="announce ? 'polite' : null" aria-atomic="true">
+    <span class="ub-visually-hidden">Quantity </span>{{ value }}
+  </span>
+  <button
+    type="button"
+    class="qty__btn"
+    [attr.aria-disabled]="atMax"
+    [attr.aria-label]="'Increase quantity of ' + itemName"
+    (click)="step(1)"
+  >
+    <span aria-hidden="true">+</span>
+  </button>
+</div>

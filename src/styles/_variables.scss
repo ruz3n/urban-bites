@@ -1,0 +1,143 @@
+// Urban Bites design tokens (Sass side).
+// These are the single source of truth. Every value is also emitted as a CSS
+// custom property in _custom-properties.scss; component styles should prefer
+// the custom properties (var(--ub-*)) and use Sass only for breakpoints.
+
+// ---------------------------------------------------------------------------
+// Colour
+// Contrast notes (WCAG 2.1, checked during Phase 2):
+//   text #202521 on bg #F7F3EA ............ 14.07:1
+//   text-muted #5A5F5B on bg .............. 5.88:1
+//   accent-strong #A9532A on bg ........... 4.79:1 (links, focus ring)
+//   #FFFFFF on accent-strong .............. 5.31:1 (primary buttons)
+//   sage-strong #4F5F4A on bg ............. 6.18:1
+//   border-strong #857F72 on surface ...... 3.98:1 (form-control edges)
+// The raw brand accent #D97745 is 2.84:1 on cream, so it is reserved for
+// decorative fills, large display text and accents, never body-size text.
+// ---------------------------------------------------------------------------
+$color-cream: #f7f3ea;
+$color-charcoal: #202521;
+$color-terracotta: #d97745;
+$color-sage: #71816b;
+$color-white: #ffffff;
+
+$colors: (
+  'bg': $color-cream,
+  'surface': $color-white,
+  'surface-muted': #efe8da,
+  'text': $color-charcoal,
+  'text-muted': #5a5f5b,
+  'border': #e6ded0,
+  'border-strong': #857f72,
+  'border-inverse': rgba($color-cream, 0.16), // hairlines on dark (charcoal) surfaces
+  'accent': $color-terracotta,
+  'accent-strong': #a9532a,
+  'accent-deep': #8a4322,
+  'accent-soft': #f3d9c8,
+  'sage': $color-sage,
+  'sage-strong': #4f5f4a,
+  'sage-soft': #e9eee6,
+  'on-accent': $color-white,
+  'danger': #b3261e,
+  'focus': #a9532a,
+);
+
+// Shadow tint is charcoal at low alpha so shadows read warm, not grey-blue.
+$shadow-color: $color-charcoal;
+
+// ---------------------------------------------------------------------------
+// Typography
+// Local font stacks only: no remote font requests (keeps the PWA offline-safe
+// and avoids third-party calls). First match wins per platform:
+//   serif: macOS/iOS Iowan, Windows Palatino Linotype, Linux/Android Noto Serif
+// ---------------------------------------------------------------------------
+$font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua',
+  'Noto Serif Display', 'Noto Serif', Georgia, serif;
+$font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Ubuntu,
+  'Helvetica Neue', Arial, sans-serif;
+
+$font-sizes: (
+  'display': clamp(2.5rem, 1.6rem + 4vw, 4.5rem),
+  'h1': clamp(2rem, 1.5rem + 2.2vw, 3rem),
+  'h2': clamp(1.5rem, 1.25rem + 1.1vw, 2.125rem),
+  'h3': 1.25rem,
+  'body-lg': 1.125rem,
+  'body': 1rem,
+  'small': 0.875rem,
+  'label': 0.75rem,
+  'button': 0.9375rem,
+);
+
+$font-weights: (
+  'regular': 400,
+  'medium': 500,
+  'semibold': 600,
+);
+
+$line-heights: (
+  'tight': 1.08,
+  'heading': 1.2,
+  'snug': 1.35,
+  'body': 1.6,
+);
+
+// ---------------------------------------------------------------------------
+// Spacing (4px base)
+// ---------------------------------------------------------------------------
+$spacing: (
+  '1': 0.25rem,
+  '2': 0.5rem,
+  '3': 0.75rem,
+  '4': 1rem,
+  '5': 1.5rem,
+  '6': 2rem,
+  '7': 3rem,
+  '8': 4rem,
+  '9': 6rem,
+);
+
+// ---------------------------------------------------------------------------
+// Shape, depth, motion
+// ---------------------------------------------------------------------------
+$radii: (
+  'sm': 6px,
+  'md': 10px,
+  'lg': 16px,
+  'round': 999px, // only for small badges/counters, never buttons
+);
+
+$shadows: (
+  'sm': 0 1px 2px rgba($shadow-color, 0.06),
+  'md': (0 2px 4px rgba($shadow-color, 0.04), 0 8px 20px -8px rgba($shadow-color, 0.14)),
+  'lg': (0 4px 8px rgba($shadow-color, 0.05), 0 20px 40px -16px rgba($shadow-color, 0.22)),
+);
+
+$durations: (
+  'fast': 120ms,
+  'base': 200ms,
+  'slow': 320ms,
+);
+$easing-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+// ---------------------------------------------------------------------------
+// Layout
+// ---------------------------------------------------------------------------
+// Mobile-first: styles apply from 0 up; these are min-width breakpoints.
+$breakpoints: (
+  'sm': 480px,
+  'md': 768px,
+  'lg': 1024px,
+  'xl': 1280px,
+);
+
+$container-max: 1200px;
+$container-gutter: 1.25rem;
+$container-gutter-wide: 2rem;
+$header-height: 64px;
+$header-height-wide: 72px;
+$touch-target: 44px;
+
+$z-index: (
+  'header': 100,
+  'nav-panel': 90,
+);

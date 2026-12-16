@@ -1,0 +1,76 @@
+@use 'mixins' as m;
+
+// Layout + helper utilities. Keep this list short and purposeful.
+.ub-container {
+  width: 100%;
+  max-width: calc(var(--ub-container-max) + 2 * var(--ub-container-gutter));
+  margin-inline: auto;
+  padding-inline: var(--ub-container-gutter);
+}
+
+.ub-section {
+  padding-block: var(--ub-space-7);
+
+  @include m.up('md') {
+    padding-block: var(--ub-space-8);
+  }
+}
+
+.ub-stack > :not(:first-child) {
+  margin-top: var(--ub-space-4);
+}
+
+// Responsive card grid: 1 column on small phones, auto-fills from ~260px wide.
+.ub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--ub-space-5);
+}
+
+.ub-surface {
+  background-color: var(--ub-color-surface);
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-lg);
+  box-shadow: var(--ub-shadow-sm);
+}
+
+.ub-visually-hidden {
+  @include m.visually-hidden;
+}
+
+// Small label badge (e.g. "Featured"). Dark by default; --accent for emphasis.
+.ub-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--ub-space-1) var(--ub-space-3);
+  border-radius: var(--ub-radius-sm);
+  background-color: var(--ub-color-text);
+  color: var(--ub-color-bg);
+  @include m.eyebrow;
+}
+
+.ub-badge--accent {
+  background-color: var(--ub-color-accent-strong);
+  color: var(--ub-color-on-accent);
+}
+
+// Skip link: hidden until focused by keyboard.
+.ub-skip-link {
+  position: fixed;
+  top: var(--ub-space-2);
+  left: var(--ub-space-2);
+  z-index: 1000;
+  padding: var(--ub-space-2) var(--ub-space-4);
+  border-radius: var(--ub-radius-md);
+  background-color: var(--ub-color-text);
+  color: var(--ub-color-bg);
+  font-weight: var(--ub-font-weight-semibold);
+  text-decoration: none;
+  transform: translateY(-200%);
+  @include m.transition(transform);
+
+  &:focus-visible {
+    transform: translateY(0);
+    color: var(--ub-color-bg);
+  }
+}

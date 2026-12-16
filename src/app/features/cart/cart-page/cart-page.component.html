@@ -1,0 +1,88 @@
+<div class="ub-container ub-section cart-page">
+  <h1 class="ub-h1 cart-page__title">Your cart</h1>
+
+  <div class="ub-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
+
+  <p *ngIf="!cart.persistent" class="cart-page__notice" role="note">
+    Your browser isn't letting this site save data, so your cart will only last for this visit.
+  </p>
+
+  <div *ngIf="(removedUnavailable$ | async) as removed" class="cart-page__notice" role="alert">
+    <span>
+      {{ removed === 1 ? 'One dish in your saved cart is' : removed + ' dishes in your saved cart are' }}
+      no longer on the menu and {{ removed === 1 ? 'was' : 'were' }} removed.
+    </span>
+    <button type="button" class="ub-btn ub-btn--ghost ub-btn--sm cart-page__dismiss" (click)="cart.dismissRemovedNotice()">
+      Dismiss
+    </button>
+  </div>
+
+  <ng-container *ngIf="view$ | async as view; else loading">
+    <div *ngIf="view.entries.length; else empty" class="cart-page__layout">
+      <section class="cart-page__lines" aria-labelledby="cart-items-heading">
+        <h2 id="cart-items-heading" class="ub-visually-hidden">Items in your cart</h2>
+        <ul class="lines" role="list">
+          <li *ngFor="let entry of view.entries; trackBy: trackById" class="line" [attr.data-line]="entry.item.id">
+            <img
+              class="line__image"
+              [src]="image(entry.item.image).src"
+              [attr.srcset]="image(entry.item.image).srcset"
+              sizes="96px"
+              [alt]="entry.item.imageAlt"
+              width="400"
+              height="300"
+              loading="lazy"
+              decoding="async"
+            />
+            <div class="line__body">
+              <h3 class="line__name"><a [routerLink]="['/menu', entry.item.id]">{{ entry.item.name }}</a></h3>
+              <p class="line__unit">NPR {{ entry.item.price | number: '1.0-0' }} each</p>
+              <div class="line__controls">
+                <app-quantity-stepper
+                  [value]="entry.quantity"
+                  [max]="max"
+                  [itemName]="entry.item.name"
+                  [announce]="false"
+                  (valueChange)="setQuantity(entry, $event)"
+                ></app-quantity-stepper>
+                <button
+                  type="button"
+                  class="ub-btn ub-btn--ghost line__remove"
+                  [attr.aria-label]="'Remove ' + entry.item.name + ' from cart'"
+                  (click)="remove(entry, view.entries)"
+                >Remove</button>
+              </div>
+              <p *ngIf="entry.quantity >= max" class="line__limit">Maximum of {{ max }} per dish.</p>
+            </div>
+            <p class="line__total">
+              <span class="ub-visually-hidden">Line total </span>NPR {{ entry.lineTotal | number: '1.0-0' }}
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <aside class="cart-page__summary" *ngIf="view.summary as summary">
+        <app-order-summary [summary]="summary">
+          <a class="ub-btn ub-btn--primary ub-btn--block cart-page__checkout" routerLink="/checkout">Proceed to checkout</a>
+        </app-order-summary>
+      </aside>
+
+      <div class="cart-page__bar" *ngIf="view.summary as summary" aria-hidden="true">
+        <span>Total</span>
+        <strong>NPR {{ summary.total | number: '1.0-0' }}</strong>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-template #empty>
+    <div class="cart-page__empty">
+      <p class="cart-page__empty-title">Your cart is empty</p>
+      <p class="cart-page__empty-text">Add a few dishes from the menu and they'll appear here.</p>
+      <a class="ub-btn ub-btn--primary" routerLink="/menu">Browse the menu</a>
+    </div>
+  </ng-template>
+
+  <ng-template #loading>
+    <p class="cart-page__loading" role="status">Loading your cart…</p>
+  </ng-template>
+</div>

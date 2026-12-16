@@ -1,0 +1,67 @@
+@use '../../../../styles/mixins' as m;
+
+.menu-page {
+  padding-block: var(--ub-space-6) var(--ub-space-7);
+}
+
+.menu-page__header {
+  display: grid;
+  gap: var(--ub-space-4);
+
+  @include m.up('md') {
+    grid-template-columns: 1fr minmax(280px, 380px);
+    align-items: end;
+  }
+}
+
+.menu-page__title {
+  margin: 0;
+}
+
+.menu-page__search-row {
+  display: flex;
+  gap: var(--ub-space-2);
+  margin-top: var(--ub-space-2);
+}
+
+.menu-page__nav {
+  display: block;
+  margin-top: var(--ub-space-5);
+}
+
+.menu-page__status {
+  margin: var(--ub-space-4) 0 0;
+  color: var(--ub-color-text-muted);
+  font-size: var(--ub-font-size-small);
+}
+
+.menu-page__empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ub-space-3);
+
+  p {
+    flex-basis: 100%;
+    margin: var(--ub-space-2) 0 0;
+  }
+}
+
+.menu-page__section {
+  margin-top: var(--ub-space-7);
+}
+
+.menu-page__section-title {
+  margin: 0;
+}
+
+.menu-page__section-desc {
+  margin: var(--ub-space-1) 0 var(--ub-space-5);
+  color: var(--ub-color-text-muted);
+}
+
+.menu-page__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

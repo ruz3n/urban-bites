@@ -1,0 +1,130 @@
+<div class="ub-container sg">
+  <header class="sg__intro">
+    <p class="ub-eyebrow">Development preview</p>
+    <h1 class="ub-display">Urban <span class="ub-italic-accent">Bites</span> design system</h1>
+    <p class="ub-body-lg ub-muted">
+      Tokens, foundations and shared components. This page exists only in development builds.
+    </p>
+  </header>
+
+  <section class="sg__section" aria-labelledby="sg-colors">
+    <h2 id="sg-colors" class="ub-h2">Colour</h2>
+    <ul class="sg__swatches" role="list">
+      <li *ngFor="let s of swatches" class="sg__swatch">
+        <span class="sg__chip" [style.background-color]="swatchColor(s.token)"></span>
+        <code>--ub-color-{{ s.token }}</code>
+        <span class="ub-caption">{{ s.value }}</span>
+      </li>
+    </ul>
+  </section>
+
+  <section class="sg__section" aria-labelledby="sg-type">
+    <h2 id="sg-type" class="ub-h2">Typography</h2>
+    <p class="ub-eyebrow">Eyebrow label</p>
+    <p class="ub-display">Display heading</p>
+    <p class="ub-h1">Page heading</p>
+    <p class="ub-h2">Section heading</p>
+    <p class="ub-h3">Card heading</p>
+    <p class="ub-body-lg">Large body text for introductions and lead paragraphs.</p>
+    <p class="ub-body">Body text. Comfortable line length and line height for reading on small screens.</p>
+    <p class="ub-caption">Caption and helper text.</p>
+  </section>
+
+  <section class="sg__section" aria-labelledby="sg-buttons">
+    <h2 id="sg-buttons" class="ub-h2">Buttons</h2>
+    <div class="sg__row">
+      <button type="button" class="ub-btn ub-btn--primary">Primary</button>
+      <button type="button" class="ub-btn ub-btn--secondary">Secondary</button>
+      <button type="button" class="ub-btn ub-btn--ghost">Ghost</button>
+      <button type="button" class="ub-btn ub-btn--primary" disabled>Disabled</button>
+    </div>
+    <div class="sg__row">
+      <button type="button" class="ub-btn ub-btn--primary ub-btn--sm">Small</button>
+      <button type="button" class="ub-btn ub-btn--primary ub-btn--lg">Large</button>
+    </div>
+  </section>
+
+  <section class="sg__section" aria-labelledby="sg-cards">
+    <h2 id="sg-cards" class="ub-h2">Food card</h2>
+    <p class="ub-caption">Placeholder content only. Prices appear when entered in the playground below.</p>
+    <div class="ub-grid">
+      <app-food-card
+        *ngFor="let card of placeholderCards"
+        [name]="card.name"
+        [description]="card.description"
+        [vegetarian]="card.vegetarian"
+        [featured]="card.featured"
+      ></app-food-card>
+    </div>
+
+    <h3 class="ub-h3 sg__subhead">Playground and form controls</h3>
+    <div class="sg__playground">
+      <form class="ub-surface sg__form" (submit)="$event.preventDefault()">
+        <div class="ub-field">
+          <label class="ub-label" for="pg-name">Name</label>
+          <input id="pg-name" name="name" class="ub-input" [(ngModel)]="playground.name" />
+        </div>
+        <div class="ub-field">
+          <label class="ub-label" for="pg-desc">Description</label>
+          <textarea id="pg-desc" name="description" class="ub-textarea" [(ngModel)]="playground.description"></textarea>
+        </div>
+        <div class="ub-field">
+          <label class="ub-label" for="pg-price">Price (NPR)</label>
+          <input id="pg-price" name="price" class="ub-input" type="number" min="0" inputmode="decimal" [(ngModel)]="playground.price" />
+          <p class="ub-hint">Leave empty to hide the price.</p>
+        </div>
+        <div class="ub-field">
+          <label class="ub-label" for="pg-cat">Category label</label>
+          <input id="pg-cat" name="category" class="ub-input" [(ngModel)]="playground.category" />
+        </div>
+        <div class="ub-field">
+          <label class="ub-label" for="pg-img">Image URL</label>
+          <input id="pg-img" name="imageUrl" class="ub-input" type="url" [(ngModel)]="playground.imageUrl" aria-describedby="pg-img-hint" />
+          <p id="pg-img-hint" class="ub-hint">Optional. A broken URL falls back to the placeholder.</p>
+        </div>
+        <div class="sg__row">
+          <label class="sg__check"><input type="checkbox" name="veg" [(ngModel)]="playground.vegetarian" /> Vegetarian</label>
+          <label class="sg__check"><input type="checkbox" name="featured" [(ngModel)]="playground.featured" /> Featured</label>
+        </div>
+      </form>
+      <app-food-card
+        class="sg__preview-card"
+        [name]="playground.name"
+        [description]="playground.description"
+        [price]="playground.price"
+        [category]="playground.category"
+        [imageUrl]="playground.imageUrl"
+        [vegetarian]="playground.vegetarian"
+        [featured]="playground.featured"
+      ></app-food-card>
+    </div>
+  </section>
+
+  <section class="sg__section" aria-labelledby="sg-categories">
+    <h2 id="sg-categories" class="ub-h2">Category navigation</h2>
+    <app-category-nav
+      [categories]="categories"
+      [activeId]="activeCategory"
+      (categorySelected)="activeCategory = $event"
+    ></app-category-nav>
+    <p class="ub-caption">Active: {{ activeCategory }}</p>
+  </section>
+
+  <section class="sg__section" aria-labelledby="sg-cart">
+    <h2 id="sg-cart" class="ub-h2">Cart indicator</h2>
+    <div class="sg__row">
+      <div *ngFor="let n of cartStates" class="sg__cart">
+        <app-cart-indicator [count]="n"></app-cart-indicator>
+        <span class="ub-caption">count {{ n }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sg__section" aria-labelledby="sg-header">
+    <h2 id="sg-header" class="ub-h2">Header with all slots</h2>
+    <p class="ub-caption">"Order now" points back to this page until the Menu route exists.</p>
+    <div class="sg__frame">
+      <app-header [navLinks]="demoNav" [primaryAction]="demoAction" [cartCount]="3" [sticky]="false"></app-header>
+    </div>
+  </section>
+</div>

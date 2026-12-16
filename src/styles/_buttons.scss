@@ -1,0 +1,91 @@
+@use 'mixins' as m;
+
+// Button foundation. Works on <button> and <a>.
+// Variants: --primary, --secondary, --ghost. Sizes: --sm, --lg. Modifier: --block.
+.ub-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ub-space-2);
+  min-height: var(--ub-touch-target);
+  padding: var(--ub-space-2) var(--ub-space-5);
+  border: 1px solid transparent;
+  border-radius: var(--ub-radius-md);
+  background: transparent;
+  color: var(--ub-color-text);
+  font-family: var(--ub-font-sans);
+  font-size: var(--ub-font-size-button);
+  font-weight: var(--ub-font-weight-semibold);
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  @include m.transition(background-color, border-color, color, box-shadow, transform);
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  svg {
+    flex: none;
+    width: 1.125em;
+    height: 1.125em;
+  }
+}
+
+.ub-btn--primary {
+  background-color: var(--ub-color-accent-strong);
+  color: var(--ub-color-on-accent);
+  box-shadow: var(--ub-shadow-sm);
+
+  @include m.hover {
+    background-color: var(--ub-color-accent-deep);
+    color: var(--ub-color-on-accent);
+  }
+}
+
+.ub-btn--secondary {
+  border-color: var(--ub-color-text);
+  color: var(--ub-color-text);
+
+  @include m.hover {
+    background-color: var(--ub-color-text);
+    color: var(--ub-color-bg);
+  }
+}
+
+.ub-btn--ghost {
+  color: var(--ub-color-text);
+
+  @include m.hover {
+    background-color: var(--ub-color-surface-muted);
+    color: var(--ub-color-text);
+  }
+}
+
+.ub-btn--sm {
+  min-height: 36px;
+  padding-inline: var(--ub-space-4);
+  font-size: var(--ub-font-size-small);
+}
+
+.ub-btn--lg {
+  min-height: 52px;
+  padding-inline: var(--ub-space-6);
+  font-size: var(--ub-font-size-body);
+}
+
+.ub-btn--block {
+  display: flex;
+  width: 100%;
+}

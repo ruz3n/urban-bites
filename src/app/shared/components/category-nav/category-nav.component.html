@@ -1,0 +1,17 @@
+<nav *ngIf="categories.length" class="category-nav" [attr.aria-label]="label">
+  <ul class="category-nav__list" role="list">
+    <li *ngFor="let category of categories; trackBy: trackById">
+      <button
+        #button
+        type="button"
+        class="category-nav__item"
+        [class.is-active]="category.id === activeId"
+        [attr.aria-pressed]="category.id === activeId"
+        (click)="select(category, button)"
+      >
+        {{ category.label }}
+        <span *ngIf="category.count != null" class="category-nav__count">{{ category.count }}</span>
+      </button>
+    </li>
+  </ul>
+</nav>

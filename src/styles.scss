@@ -1,0 +1,13 @@
+/*
+ * Urban Bites global styles.
+ * Design tokens and foundations live in src/styles/. Order matters:
+ * tokens first, then base elements, then reusable classes.
+ * Component stylesheets should use the CSS custom properties (var(--ub-*))
+ * and @use the mixins partial only for breakpoints and shared mixins.
+ */
+@use 'styles/custom-properties';
+@use 'styles/base';
+@use 'styles/typography';
+@use 'styles/buttons';
+@use 'styles/forms';
+@use 'styles/utilities';

@@ -1,0 +1,82 @@
+<div class="ub-container menu-page">
+  <header class="menu-page__header">
+    <h1 class="ub-h1 menu-page__title">Menu</h1>
+
+    <form class="menu-page__search" role="search" (submit)="onSearchSubmit($event)">
+      <label class="ub-label" for="menu-search">Search the menu</label>
+      <div class="menu-page__search-row">
+        <input
+          #searchInput
+          id="menu-search"
+          class="ub-input"
+          type="search"
+          autocomplete="off"
+          placeholder="Try “momo” or “paneer”"
+          [value]="query"
+          (input)="onSearchInput(searchInput.value)"
+        />
+        <button *ngIf="query" type="button" class="ub-btn ub-btn--ghost" (click)="clearSearch()">Clear</button>
+      </div>
+    </form>
+  </header>
+
+  <ng-container *ngIf="view$ | async as state">
+    <p *ngIf="state.status === 'loading'" role="status">Loading the menu…</p>
+
+    <div *ngIf="state.status === 'error'" role="alert">
+      <p>The menu couldn't be loaded. Check your connection and try again.</p>
+      <button type="button" class="ub-btn ub-btn--secondary" (click)="retry()">Try again</button>
+    </div>
+
+    <ng-container *ngIf="state.status === 'ready'">
+      <app-category-nav
+        class="menu-page__nav"
+        label="Filter by category"
+        [categories]="state.data.navCategories"
+        [activeId]="state.data.activeId"
+        (categorySelected)="selectCategory($event)"
+      ></app-category-nav>
+
+      <p class="menu-page__status" role="status" aria-live="polite">{{ state.data.status }}</p>
+
+      <div *ngIf="!state.data.resultCount" class="menu-page__empty">
+        <p>Try a different word, or browse every category.</p>
+        <button *ngIf="state.data.query" type="button" class="ub-btn ub-btn--secondary" (click)="clearSearch()">Clear search</button>
+        <button *ngIf="state.data.category" type="button" class="ub-btn ub-btn--ghost" (click)="selectCategory('all')">Show all categories</button>
+      </div>
+
+      <section
+        *ngFor="let section of state.data.sections; trackBy: trackSection"
+        class="menu-page__section"
+        [attr.aria-labelledby]="'cat-' + section.category.id"
+      >
+        <h2 class="ub-h2 menu-page__section-title" [id]="'cat-' + section.category.id">{{ section.category.name }}</h2>
+        <p class="menu-page__section-desc">{{ section.category.description }}</p>
+        <ul class="ub-grid menu-page__list" role="list">
+          <li *ngFor="let item of section.items; trackBy: trackItem">
+            <app-food-card
+              [name]="item.name"
+              [description]="item.description"
+              [price]="item.price"
+              [vegetarian]="item.vegetarian"
+              [featured]="item.featured"
+              [imageUrl]="image(item).src"
+              [imageSrcset]="image(item).srcset"
+              [imageSizes]="cardSizes"
+              [imageAlt]="item.imageAlt"
+              [link]="['/menu', item.id]"
+            >
+              <button
+                cardActions
+                type="button"
+                class="ub-btn ub-btn--primary"
+                [attr.aria-label]="'Add ' + item.name + ' to cart'"
+                (click)="addToCart(item)"
+              >Add</button>
+            </app-food-card>
+          </li>
+        </ul>
+      </section>
+    </ng-container>
+  </ng-container>
+</div>

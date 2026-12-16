@@ -1,0 +1,76 @@
+@use 'mixins' as m;
+
+// Form-control foundation.
+// Markup: .ub-field > label.ub-label + input.ub-input + p.ub-hint
+// Invalid state is driven by aria-invalid="true" so it stays accessible.
+.ub-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ub-space-2);
+  margin-bottom: var(--ub-space-5);
+}
+
+.ub-label {
+  font-size: var(--ub-font-size-small);
+  font-weight: var(--ub-font-weight-semibold);
+  color: var(--ub-color-text);
+}
+
+.ub-input,
+.ub-select,
+.ub-textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--ub-touch-target);
+  padding: var(--ub-space-2) var(--ub-space-4);
+  border: 1px solid var(--ub-color-border-strong);
+  border-radius: var(--ub-radius-md);
+  background-color: var(--ub-color-surface);
+  color: var(--ub-color-text);
+  font-size: var(--ub-font-size-body);
+  line-height: var(--ub-line-height-snug);
+  @include m.transition(border-color, box-shadow);
+
+  &::placeholder {
+    color: var(--ub-color-text-muted);
+    opacity: 1;
+  }
+
+  @include m.hover {
+    border-color: var(--ub-color-text);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--ub-color-focus);
+    box-shadow: 0 0 0 3px var(--ub-color-accent-soft);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--ub-color-danger);
+  }
+
+  &:disabled {
+    background-color: var(--ub-color-surface-muted);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+}
+
+.ub-textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.ub-hint {
+  margin: 0;
+  font-size: var(--ub-font-size-small);
+  color: var(--ub-color-text-muted);
+}
+
+.ub-error {
+  margin: 0;
+  font-size: var(--ub-font-size-small);
+  font-weight: var(--ub-font-weight-medium);
+  color: var(--ub-color-danger);
+}

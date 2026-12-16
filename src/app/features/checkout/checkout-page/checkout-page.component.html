@@ -1,0 +1,167 @@
+<div class="ub-container ub-section checkout">
+  <h1 class="ub-h1 checkout__title">Checkout</h1>
+
+  <div class="ub-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
+
+  <ng-container *ngIf="view$ | async as view; else loadFailed">
+    <form
+      *ngIf="view.entries.length || placing; else emptyCart"
+      class="checkout__layout"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+    >
+      <div class="checkout__main">
+        <div
+          *ngIf="submitted && errorList.length"
+          #errorSummary
+          class="checkout__errors"
+          tabindex="-1"
+          role="alert"
+          aria-labelledby="checkout-error-title"
+        >
+          <h2 id="checkout-error-title" class="checkout__errors-title">Check your details</h2>
+          <ul>
+            <li *ngFor="let item of errorList">
+              <a [href]="'#checkout-' + item.field" (click)="focusField(item.field, $event)">{{ item.message }}</a>
+            </li>
+          </ul>
+        </div>
+
+        <fieldset class="checkout__section">
+          <legend class="checkout__legend">Your details</legend>
+
+          <div class="ub-field">
+            <label class="ub-label" for="checkout-name">Full name</label>
+            <input
+              id="checkout-name"
+              class="ub-input"
+              type="text"
+              formControlName="name"
+              autocomplete="name"
+              [attr.aria-invalid]="error('name') ? 'true' : null"
+              [attr.aria-describedby]="error('name') ? 'checkout-name-error' : null"
+            />
+            <p *ngIf="error('name') as message" id="checkout-name-error" class="ub-error">{{ message }}</p>
+          </div>
+
+          <div class="ub-field">
+            <label class="ub-label" for="checkout-phone">Phone number</label>
+            <input
+              id="checkout-phone"
+              class="ub-input"
+              type="tel"
+              inputmode="numeric"
+              formControlName="phone"
+              autocomplete="tel-national"
+              [attr.aria-invalid]="error('phone') ? 'true' : null"
+              [attr.aria-describedby]="error('phone') ? 'checkout-phone-hint checkout-phone-error' : 'checkout-phone-hint'"
+            />
+            <p id="checkout-phone-hint" class="ub-hint">10 digits starting with 97 or 98, for example 9801234567.</p>
+            <p *ngIf="error('phone') as message" id="checkout-phone-error" class="ub-error">{{ message }}</p>
+          </div>
+        </fieldset>
+
+        <fieldset class="checkout__section">
+          <legend class="checkout__legend">Delivery or pickup</legend>
+          <div class="checkout__options">
+            <label class="checkout__option" [class.is-selected]="isDelivery">
+              <input type="radio" formControlName="fulfilment" value="delivery" name="fulfilment" />
+              <span>Delivery — NPR {{ deliveryFee | number: '1.0-0' }}</span>
+            </label>
+            <label class="checkout__option" [class.is-selected]="!isDelivery">
+              <input type="radio" formControlName="fulfilment" value="pickup" name="fulfilment" />
+              <span>Pickup — free</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset *ngIf="isDelivery" class="checkout__section">
+          <legend class="checkout__legend">Delivery address</legend>
+
+          <div class="ub-field">
+            <label class="ub-label" for="checkout-address">Address</label>
+            <textarea
+              id="checkout-address"
+              class="ub-textarea"
+              rows="3"
+              formControlName="address"
+              autocomplete="street-address"
+              [attr.aria-invalid]="error('address') ? 'true' : null"
+              [attr.aria-describedby]="error('address') ? 'checkout-address-hint checkout-address-error' : 'checkout-address-hint'"
+            ></textarea>
+            <p id="checkout-address-hint" class="ub-hint">
+              Up to {{ rules.addressMax }} characters ({{ length('address') }} used).
+            </p>
+            <p *ngIf="error('address') as message" id="checkout-address-error" class="ub-error">{{ message }}</p>
+          </div>
+
+          <div class="ub-field">
+            <label class="ub-label" for="checkout-landmark">Landmark or directions (optional)</label>
+            <input id="checkout-landmark" class="ub-input" type="text" formControlName="landmark" autocomplete="off" />
+          </div>
+        </fieldset>
+
+        <fieldset class="checkout__section">
+          <legend class="checkout__legend">Order notes (optional)</legend>
+          <div class="ub-field">
+            <label class="ub-label" for="checkout-notes">Notes for your order</label>
+            <textarea
+              id="checkout-notes"
+              class="ub-textarea"
+              rows="3"
+              formControlName="notes"
+              [attr.aria-invalid]="error('notes') ? 'true' : null"
+              [attr.aria-describedby]="error('notes') ? 'checkout-notes-hint checkout-notes-error' : 'checkout-notes-hint'"
+            ></textarea>
+            <p id="checkout-notes-hint" class="ub-hint">Up to {{ rules.notesMax }} characters ({{ length('notes') }} used).</p>
+            <p *ngIf="error('notes') as message" id="checkout-notes-error" class="ub-error">{{ message }}</p>
+          </div>
+        </fieldset>
+      </div>
+
+      <aside class="checkout__aside" aria-labelledby="checkout-review-title">
+        <div class="checkout__review">
+          <div class="checkout__review-head">
+            <h2 id="checkout-review-title" class="checkout__review-title">Review your order</h2>
+            <a class="checkout__edit" routerLink="/cart">Edit cart</a>
+          </div>
+          <ul class="checkout__items" role="list">
+            <li *ngFor="let entry of view.entries" class="checkout__item">
+              <span>{{ entry.item.name }} <span class="checkout__qty">× {{ entry.quantity }}</span></span>
+              <span class="checkout__line-total">NPR {{ entry.lineTotal | number: '1.0-0' }}</span>
+            </li>
+          </ul>
+
+          <app-order-summary *ngIf="view.summary as summary" [summary]="summary" [note]="null" heading="Amount to pay" headingId="checkout-summary-title">
+            <p class="checkout__demo">Demo only: no payment is taken, and no restaurant will receive this order.</p>
+
+            <div *ngIf="placeError" #placeErrorBox class="checkout__place-error" role="alert" tabindex="-1">{{ placeError }}</div>
+
+            <button
+              type="submit"
+              class="ub-btn ub-btn--primary ub-btn--lg ub-btn--block"
+              [attr.aria-disabled]="placing ? 'true' : null"
+            >{{ placing ? 'Placing order…' : 'Place order' }}</button>
+          </app-order-summary>
+        </div>
+      </aside>
+    </form>
+  </ng-container>
+
+  <ng-template #emptyCart>
+    <div class="checkout__empty">
+      <p class="checkout__empty-title">Your cart is empty</p>
+      <p class="checkout__empty-text">Add some dishes before checking out.</p>
+      <a class="ub-btn ub-btn--primary" routerLink="/menu">Browse the menu</a>
+    </div>
+  </ng-template>
+
+  <ng-template #loadFailed>
+    <div class="checkout__empty">
+      <p class="checkout__empty-title">Checkout is unavailable right now</p>
+      <p class="checkout__empty-text">The menu couldn't be loaded. Check your connection and try again.</p>
+      <a class="ub-btn ub-btn--primary" routerLink="/cart">Back to cart</a>
+    </div>
+  </ng-template>
+</div>

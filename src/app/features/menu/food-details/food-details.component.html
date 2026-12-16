@@ -1,0 +1,83 @@
+<div class="ub-container details">
+  <a class="details__back" routerLink="/menu" [queryParams]="menuService.lastMenuQuery">
+    <span aria-hidden="true">←</span> Back to menu
+  </a>
+
+  <ng-container *ngIf="state$ | async as state">
+    <p *ngIf="state.status === 'loading'" role="status">Loading the dish…</p>
+
+    <div *ngIf="state.status === 'error'" role="alert">
+      <p>This dish couldn't be loaded. Check your connection and try again.</p>
+      <button type="button" class="ub-btn ub-btn--secondary" (click)="retry()">Try again</button>
+    </div>
+
+    <ng-container *ngIf="state.status === 'ready'">
+      <div *ngIf="!state.data" class="details__missing">
+        <h1 class="ub-h1">Dish not found</h1>
+        <p>We couldn't find that dish. It may have been removed from the menu.</p>
+        <a class="ub-btn ub-btn--primary" routerLink="/menu">Browse the menu</a>
+      </div>
+
+      <article *ngIf="state.data as found" class="details__body">
+        <img
+          class="details__image"
+          [src]="image(found.item).src"
+          [attr.srcset]="image(found.item).srcset"
+          sizes="(min-width: 768px) 50vw, 100vw"
+          [alt]="found.item.imageAlt"
+          width="800"
+          height="600"
+          decoding="async"
+        />
+
+        <div class="details__info">
+          <a
+            *ngIf="found.category"
+            class="ub-eyebrow details__category"
+            routerLink="/menu"
+            [queryParams]="{ category: found.category.id }"
+          >{{ found.category.name }}</a>
+          <h1 class="ub-h1 details__name">{{ found.item.name }}</h1>
+
+          <div class="details__tags">
+            <span *ngIf="found.item.featured" class="ub-badge">Featured</span>
+            <span *ngIf="found.item.vegetarian" class="details__veg">
+              <span class="details__veg-mark" aria-hidden="true"></span>
+              Vegetarian
+            </span>
+          </div>
+
+          <p class="ub-body-lg details__desc">{{ found.item.description }}</p>
+
+          <p class="details__price">
+            <span class="details__currency">NPR</span>&ngsp;
+            <span class="details__amount">{{ found.item.price | number: '1.0-0' }}</span>
+          </p>
+
+          <div class="details__order">
+            <app-quantity-stepper
+              [value]="quantity"
+              [max]="addable($any(found).inCart)"
+              [itemName]="found.item.name"
+              (valueChange)="quantity = $event"
+            ></app-quantity-stepper>
+            <button
+              type="button"
+              class="ub-btn ub-btn--primary"
+              [attr.aria-disabled]="$any(found).inCart >= max"
+              (click)="addToCart(found.item, $any(found).inCart)"
+            >Add to cart</button>
+          </div>
+
+          <p *ngIf="$any(found).inCart" class="details__in-cart">
+            In your cart: {{ $any(found).inCart }}.
+            <a routerLink="/cart">View cart</a>
+          </p>
+          <p *ngIf="$any(found).inCart >= max" class="details__limit">
+            You have the maximum of {{ max }} of this dish in your cart.
+          </p>
+        </div>
+      </article>
+    </ng-container>
+  </ng-container>
+</div>

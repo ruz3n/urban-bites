@@ -1,0 +1,61 @@
+@use 'sass:map';
+@use 'variables' as v;
+
+// Emits every token as a CSS custom property on :root.
+// Naming: --ub-<group>-<name>, e.g. var(--ub-color-accent-strong).
+:root {
+  @each $name, $value in v.$colors {
+    --ub-color-#{$name}: #{$value};
+  }
+
+  --ub-font-serif: #{v.$font-serif};
+  --ub-font-sans: #{v.$font-sans};
+  @each $name, $value in v.$font-sizes {
+    --ub-font-size-#{$name}: #{$value};
+  }
+  @each $name, $value in v.$font-weights {
+    --ub-font-weight-#{$name}: #{$value};
+  }
+  @each $name, $value in v.$line-heights {
+    --ub-line-height-#{$name}: #{$value};
+  }
+
+  @each $name, $value in v.$spacing {
+    --ub-space-#{$name}: #{$value};
+  }
+  @each $name, $value in v.$radii {
+    --ub-radius-#{$name}: #{$value};
+  }
+  @each $name, $value in v.$shadows {
+    --ub-shadow-#{$name}: #{$value};
+  }
+  @each $name, $value in v.$durations {
+    --ub-duration-#{$name}: #{$value};
+  }
+  --ub-ease: #{v.$easing-standard};
+
+  --ub-container-max: #{v.$container-max};
+  --ub-container-gutter: #{v.$container-gutter};
+  --ub-header-height: #{v.$header-height};
+  --ub-touch-target: #{v.$touch-target};
+  @each $name, $value in v.$z-index {
+    --ub-z-#{$name}: #{$value};
+  }
+
+  color-scheme: light;
+}
+
+@media (min-width: map.get(v.$breakpoints, 'md')) {
+  :root {
+    --ub-container-gutter: #{v.$container-gutter-wide};
+    --ub-header-height: #{v.$header-height-wide};
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ub-duration-fast: 0ms;
+    --ub-duration-base: 0ms;
+    --ub-duration-slow: 0ms;
+  }
+}

@@ -1,0 +1,21 @@
+<a class="ub-skip-link" href="#main-content" (click)="skipToMain($event, main)">Skip to main content</a>
+
+<app-header
+  [navLinks]="navLinks"
+  [primaryAction]="orderAction"
+  [cartCount]="(cartCount$ | async) ?? 0"
+  [cartRoute]="cartRoute"
+></app-header>
+
+<main #main id="main-content" class="site-main" tabindex="-1">
+  <router-outlet></router-outlet>
+</main>
+
+<app-footer [navLinks]="navLinks"></app-footer>
+
+<app-toast
+  [message]="toastMessage"
+  [linkText]="cartRoute ? 'View cart' : null"
+  [linkPath]="cartRoute"
+  (dismiss)="dismissToast()"
+></app-toast>

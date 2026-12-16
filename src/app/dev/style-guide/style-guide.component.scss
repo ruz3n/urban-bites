@@ -1,0 +1,78 @@
+@use '../../../styles/mixins' as m;
+
+.sg__intro {
+  padding-block: var(--ub-space-7) var(--ub-space-5);
+}
+
+.sg__section {
+  padding-block: var(--ub-space-6);
+  border-top: 1px solid var(--ub-color-border);
+}
+
+.sg__subhead {
+  margin-top: var(--ub-space-6);
+}
+
+.sg__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ub-space-3);
+  margin-bottom: var(--ub-space-4);
+}
+
+.sg__swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--ub-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sg__swatch {
+  display: grid;
+  gap: var(--ub-space-1);
+  font-size: var(--ub-font-size-small);
+}
+
+.sg__chip {
+  height: 56px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+}
+
+.sg__playground {
+  display: grid;
+  gap: var(--ub-space-5);
+  align-items: start;
+
+  @include m.up('md') {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+  }
+}
+
+.sg__form {
+  padding: var(--ub-space-5);
+}
+
+.sg__check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ub-space-2);
+  min-height: var(--ub-touch-target);
+}
+
+.sg__cart {
+  display: grid;
+  justify-items: center;
+  gap: var(--ub-space-1);
+  min-width: 80px;
+}
+
+.sg__frame {
+  position: relative;
+  border: 1px dashed var(--ub-color-border-strong);
+  border-radius: var(--ub-radius-md);
+  min-height: 300px;
+}

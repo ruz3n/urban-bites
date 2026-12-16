@@ -1,0 +1,59 @@
+<div class="ub-container ub-section confirmation" *ngIf="state$ | async as state">
+  <ng-container *ngIf="state.order as order; else notFound">
+    <h1 class="ub-h1 confirmation__title">Order placed (demo)</h1>
+    <p class="confirmation__notice">{{ notice }}</p>
+
+    <dl class="confirmation__facts">
+      <div>
+        <dt>Order reference</dt>
+        <dd class="confirmation__reference">{{ order.reference }}</dd>
+      </div>
+      <div>
+        <dt>Placed</dt>
+        <dd>{{ placedAt(order.placedAt) }}</dd>
+      </div>
+    </dl>
+
+    <div class="confirmation__layout">
+      <section class="confirmation__details" aria-labelledby="confirmation-details-title">
+        <h2 id="confirmation-details-title" class="confirmation__heading">
+          {{ order.fulfilment === 'pickup' ? 'Pickup — free' : 'Delivery' }}
+        </h2>
+        <dl class="confirmation__customer">
+          <div><dt>Name</dt><dd>{{ order.customer.name }}</dd></div>
+          <div><dt>Phone</dt><dd>{{ order.customer.phone }}</dd></div>
+          <div *ngIf="order.fulfilment === 'delivery'"><dt>Delivery address</dt><dd>{{ order.customer.address }}</dd></div>
+          <div *ngIf="order.customer.landmark"><dt>Landmark or directions</dt><dd>{{ order.customer.landmark }}</dd></div>
+          <div *ngIf="order.notes"><dt>Order notes</dt><dd>{{ order.notes }}</dd></div>
+        </dl>
+
+        <h2 class="confirmation__heading">Items</h2>
+        <ul class="confirmation__items" role="list">
+          <li *ngFor="let line of order.lines" class="confirmation__item">
+            <span>
+              {{ line.name }} <span class="confirmation__qty">× {{ line.quantity }}</span>
+              <span class="confirmation__unit">NPR {{ line.unitPrice | number: '1.0-0' }} each</span>
+            </span>
+            <span class="confirmation__line-total">NPR {{ line.lineTotal | number: '1.0-0' }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <app-order-summary [summary]="order.summary" [note]="null" heading="Order total" headingId="confirmation-total-title"></app-order-summary>
+    </div>
+
+    <div class="confirmation__actions">
+      <a class="ub-btn ub-btn--primary" routerLink="/menu">Back to menu</a>
+      <a class="ub-btn ub-btn--secondary" routerLink="/">Go to home</a>
+    </div>
+  </ng-container>
+
+  <ng-template #notFound>
+    <h1 class="ub-h1 confirmation__title">Order not found</h1>
+    <p>We couldn't find an order with that reference on this device.</p>
+    <div class="confirmation__actions">
+      <a class="ub-btn ub-btn--primary" routerLink="/menu">Back to menu</a>
+      <a class="ub-btn ub-btn--secondary" routerLink="/">Go to home</a>
+    </div>
+  </ng-template>
+</div>

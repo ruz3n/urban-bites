@@ -1,0 +1,123 @@
+@use '../../../../styles/mixins' as m;
+
+.details {
+  padding-block: var(--ub-space-4) var(--ub-space-7);
+}
+
+.details__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ub-space-2);
+  min-height: var(--ub-touch-target);
+  color: var(--ub-color-accent-strong);
+  font-weight: var(--ub-font-weight-semibold);
+  text-decoration: none;
+}
+
+.details__body {
+  display: grid;
+  gap: var(--ub-space-5);
+  margin-top: var(--ub-space-3);
+
+  @include m.up('md') {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--ub-space-7);
+    align-items: start;
+  }
+}
+
+.details__image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--ub-radius-lg);
+  background-color: var(--ub-color-surface-muted);
+}
+
+.details__category {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ub-touch-target);
+  color: var(--ub-color-accent-strong);
+  text-decoration: none;
+}
+
+.details__name {
+  margin: 0 0 var(--ub-space-3);
+}
+
+.details__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ub-space-3);
+}
+
+.details__veg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ub-space-2);
+  color: var(--ub-color-sage-strong);
+  font-weight: var(--ub-font-weight-medium);
+}
+
+.details__veg-mark {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+
+  &::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+}
+
+.details__desc {
+  margin: var(--ub-space-4) 0;
+  color: var(--ub-color-text-muted);
+}
+
+.details__price {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ub-space-1);
+  margin: 0;
+}
+
+.details__currency {
+  color: var(--ub-color-text-muted);
+  font-size: var(--ub-font-size-label);
+  font-weight: var(--ub-font-weight-semibold);
+  letter-spacing: 0.08em;
+}
+
+.details__amount {
+  font-size: 1.75rem;
+  font-weight: var(--ub-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.details__order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ub-space-3);
+  margin-top: var(--ub-space-5);
+}
+
+.details__in-cart,
+.details__limit {
+  margin: var(--ub-space-3) 0 0;
+  color: var(--ub-color-text-muted);
+
+  a {
+    color: var(--ub-color-accent-strong);
+  }
+}

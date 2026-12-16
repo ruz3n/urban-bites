@@ -1,0 +1,25 @@
+<section class="summary" [attr.aria-labelledby]="headingId">
+  <h2 class="summary__title" [id]="headingId">{{ heading }}</h2>
+  <dl class="summary__rows">
+    <div class="summary__row">
+      <dt>Subtotal ({{ summary.itemCount }} {{ summary.itemCount === 1 ? 'item' : 'items' }})</dt>
+      <dd>NPR {{ summary.subtotal | number: '1.0-0' }}</dd>
+    </div>
+    <div class="summary__row" *ngIf="summary.fulfilment === 'pickup'; else deliveryRow">
+      <dt>Pickup</dt>
+      <dd>Free</dd>
+    </div>
+    <ng-template #deliveryRow>
+      <div class="summary__row">
+        <dt>Delivery fee</dt>
+        <dd>NPR {{ summary.deliveryFee | number: '1.0-0' }}</dd>
+      </div>
+    </ng-template>
+    <div class="summary__row summary__row--total">
+      <dt>Total</dt>
+      <dd>NPR {{ summary.total | number: '1.0-0' }}</dd>
+    </div>
+  </dl>
+  <p *ngIf="note" class="summary__note">{{ note }}</p>
+  <ng-content></ng-content>
+</section>

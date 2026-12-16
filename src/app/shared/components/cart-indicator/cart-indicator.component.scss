@@ -1,0 +1,51 @@
+@use '../../../../styles/mixins' as m;
+
+:host {
+  display: inline-flex;
+}
+
+.cart {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ub-touch-target);
+  height: var(--ub-touch-target);
+  border-radius: var(--ub-radius-md);
+  color: var(--ub-color-text);
+  @include m.transition(background-color, color);
+}
+
+a.cart {
+  @include m.hover {
+    background-color: var(--ub-color-surface-muted);
+    color: var(--ub-color-text);
+  }
+}
+
+.cart--empty {
+  color: var(--ub-color-text-muted);
+}
+
+.cart__icon {
+  width: 24px;
+  height: 24px;
+}
+
+.cart__badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--ub-color-bg);
+  border-radius: var(--ub-radius-round);
+  background-color: var(--ub-color-accent-strong);
+  color: var(--ub-color-on-accent);
+  font-size: 0.6875rem;
+  font-weight: var(--ub-font-weight-semibold);
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

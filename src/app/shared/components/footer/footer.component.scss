@@ -1,0 +1,75 @@
+@use '../../../../styles/mixins' as m;
+
+.site-footer {
+  margin-top: var(--ub-space-8);
+  padding-block: var(--ub-space-7) var(--ub-space-5);
+  background-color: var(--ub-color-text);
+  color: var(--ub-color-bg);
+}
+
+.site-footer__top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ub-space-5);
+  padding-bottom: var(--ub-space-6);
+  border-bottom: 1px solid var(--ub-color-border-inverse);
+
+  @include m.up('md') {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.site-footer__brand {
+  display: inline-block;
+  line-height: var(--ub-touch-target);
+  color: var(--ub-color-bg);
+  font-family: var(--ub-font-serif);
+  font-size: 1.75rem;
+  text-decoration: none;
+}
+
+.site-footer__brand-accent {
+  font-style: italic;
+  color: var(--ub-color-accent);
+}
+
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ub-space-1) var(--ub-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ub-touch-target);
+  color: var(--ub-color-bg);
+  text-decoration: none;
+
+  @include m.hover {
+    color: var(--ub-color-accent-soft);
+    text-decoration: underline;
+  }
+}
+
+.site-footer__disclaimer {
+  margin: var(--ub-space-5) 0 0;
+  color: var(--ub-color-bg);
+  font-size: var(--ub-font-size-small);
+}
+
+.site-footer__legal {
+  margin: var(--ub-space-2) 0 0;
+  color: var(--ub-color-surface-muted);
+  font-size: var(--ub-font-size-small);
+}
+
+// Focus ring must stay visible on the dark footer.
+a:focus-visible {
+  outline-color: var(--ub-color-accent);
+}

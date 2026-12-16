@@ -1,0 +1,85 @@
+@use 'mixins' as m;
+
+// Headings default to the serif display face; UI text stays sans.
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0 0 var(--ub-space-4);
+  font-family: var(--ub-font-serif);
+  font-weight: var(--ub-font-weight-regular);
+  line-height: var(--ub-line-height-heading);
+  letter-spacing: -0.01em;
+  color: var(--ub-color-text);
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 var(--ub-space-4);
+}
+
+// Type scale classes. Apply to any element so visual size stays independent of
+// the semantic heading level.
+.ub-display {
+  font-family: var(--ub-font-serif);
+  font-size: var(--ub-font-size-display);
+  font-weight: var(--ub-font-weight-regular);
+  line-height: var(--ub-line-height-tight);
+  letter-spacing: -0.02em;
+}
+
+.ub-h1 {
+  font-family: var(--ub-font-serif);
+  font-size: var(--ub-font-size-h1);
+  line-height: var(--ub-line-height-tight);
+  letter-spacing: -0.015em;
+}
+
+.ub-h2 {
+  font-family: var(--ub-font-serif);
+  font-size: var(--ub-font-size-h2);
+  line-height: var(--ub-line-height-heading);
+}
+
+.ub-h3 {
+  font-family: var(--ub-font-serif);
+  font-size: var(--ub-font-size-h3);
+  line-height: var(--ub-line-height-snug);
+}
+
+.ub-body-lg {
+  font-size: var(--ub-font-size-body-lg);
+  line-height: var(--ub-line-height-body);
+}
+
+.ub-body {
+  font-size: var(--ub-font-size-body);
+  line-height: var(--ub-line-height-body);
+}
+
+.ub-small {
+  font-size: var(--ub-font-size-small);
+  line-height: var(--ub-line-height-snug);
+}
+
+.ub-eyebrow {
+  @include m.eyebrow;
+  color: var(--ub-color-accent-strong);
+}
+
+.ub-caption {
+  font-size: var(--ub-font-size-small);
+  line-height: var(--ub-line-height-snug);
+  color: var(--ub-color-text-muted);
+}
+
+.ub-muted {
+  color: var(--ub-color-text-muted);
+}
+
+.ub-italic-accent {
+  font-style: italic;
+  color: var(--ub-color-accent-strong);
+}

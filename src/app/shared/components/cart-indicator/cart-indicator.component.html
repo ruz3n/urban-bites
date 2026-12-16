@@ -1,0 +1,26 @@
+<a
+  *ngIf="route; else staticIndicator"
+  class="cart"
+  [class.cart--empty]="isEmpty"
+  [routerLink]="route"
+  [attr.aria-label]="accessibleLabel"
+>
+  <ng-container *ngTemplateOutlet="content"></ng-container>
+</a>
+
+<ng-template #staticIndicator>
+  <span class="cart cart--static" [class.cart--empty]="isEmpty" role="img" [attr.aria-label]="accessibleLabel">
+    <ng-container *ngTemplateOutlet="content"></ng-container>
+  </span>
+</ng-template>
+
+<ng-template #content>
+  <svg class="cart__icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+    <path
+      d="M5 7h14l-1.2 11.1A2 2 0 0 1 15.8 20H8.2a2 2 0 0 1-2-1.9L5 7Z"
+      fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+    />
+    <path d="M9 9.5V6a3 3 0 0 1 6 0v3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+  </svg>
+  <span *ngIf="!isEmpty" class="cart__badge" aria-hidden="true">{{ displayCount }}</span>
+</ng-template>

@@ -1,0 +1,50 @@
+<article class="food-card">
+  <div class="food-card__media">
+    <img
+      *ngIf="showImage; else placeholder"
+      class="food-card__image"
+      [src]="imageUrl"
+      [attr.srcset]="imageSrcset"
+      [attr.sizes]="imageSizes"
+      [alt]="altText"
+      width="400"
+      height="300"
+      loading="lazy"
+      decoding="async"
+      (error)="onImageError()"
+    />
+    <ng-template #placeholder>
+      <div class="food-card__placeholder" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="32" height="32" focusable="false">
+          <path d="M4 13h16a8 8 0 0 1-16 0Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+          <path d="M9 9.5c0-1.5 1-1.5 1-3M13 9.5c0-1.5 1-1.5 1-3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+        </svg>
+      </div>
+    </ng-template>
+
+    <span *ngIf="featured" class="ub-badge food-card__badge">Featured</span>
+  </div>
+
+  <div class="food-card__body">
+    <p *ngIf="category" class="food-card__category">{{ category }}</p>
+    <h3 class="food-card__name">
+      <a *ngIf="link; else plainName" class="food-card__link" [routerLink]="link">{{ name }}</a>
+      <ng-template #plainName>{{ name }}</ng-template>
+    </h3>
+    <p *ngIf="description" class="food-card__description">{{ description }}</p>
+
+    <div class="food-card__footer">
+      <p *ngIf="hasPrice" class="food-card__price">
+        <span class="food-card__currency">NPR</span>&ngsp;
+        <span class="food-card__amount">{{ price | number: '1.0-2' }}</span>
+      </p>
+      <span *ngIf="vegetarian" class="food-card__veg">
+        <span class="food-card__veg-mark" aria-hidden="true"></span>
+        Vegetarian
+      </span>
+      <div class="food-card__actions">
+        <ng-content select="[cardActions]"></ng-content>
+      </div>
+    </div>
+  </div>
+</article>

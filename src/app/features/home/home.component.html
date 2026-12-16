@@ -1,0 +1,74 @@
+<section class="hero">
+  <div class="ub-container hero__inner">
+    <div class="hero__text">
+      <p class="ub-eyebrow hero__eyebrow">Urban Bites</p>
+      <h1 class="ub-h1 hero__title">Nepali favourites and café classics</h1>
+      <p class="ub-body-lg hero__lead">Momo, set meals, burgers, desserts and drinks, all on one menu.</p>
+      <a class="ub-btn ub-btn--primary ub-btn--lg" routerLink="/menu">Browse the menu</a>
+    </div>
+    <img
+      class="hero__image"
+      [src]="hero.src"
+      [attr.srcset]="hero.srcset"
+      sizes="(min-width: 768px) 50vw, 100vw"
+      alt=""
+      width="800"
+      height="600"
+      fetchpriority="high"
+      decoding="async"
+    />
+  </div>
+</section>
+
+<ng-container *ngIf="state$ | async as state">
+  <div *ngIf="state.status === 'loading'" class="ub-container ub-section" role="status">Loading the menu…</div>
+
+  <div *ngIf="state.status === 'error'" class="ub-container ub-section home__error" role="alert">
+    <p>The menu couldn't be loaded. Check your connection and try again.</p>
+    <button type="button" class="ub-btn ub-btn--secondary" (click)="retry()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="state.status === 'ready'">
+    <section class="ub-container ub-section" aria-labelledby="featured-heading">
+      <h2 id="featured-heading" class="ub-h2">Featured dishes</h2>
+      <ul class="ub-grid home__list" role="list">
+        <li *ngFor="let entry of state.data.featured; trackBy: trackById">
+          <app-food-card
+            [name]="entry.item.name"
+            [description]="entry.item.description"
+            [price]="entry.item.price"
+            [category]="entry.category"
+            [vegetarian]="entry.item.vegetarian"
+            [featured]="true"
+            [imageUrl]="image(entry.item).src"
+            [imageSrcset]="image(entry.item).srcset"
+            [imageSizes]="cardSizes"
+            [imageAlt]="entry.item.imageAlt"
+            [link]="['/menu', entry.item.id]"
+          >
+            <button
+              cardActions
+              type="button"
+              class="ub-btn ub-btn--primary"
+              [attr.aria-label]="'Add ' + entry.item.name + ' to cart'"
+              (click)="addToCart(entry.item)"
+            >Add</button>
+          </app-food-card>
+        </li>
+      </ul>
+    </section>
+
+    <section class="ub-container ub-section home__categories" aria-labelledby="categories-heading">
+      <h2 id="categories-heading" class="ub-h2">Explore the menu</h2>
+      <ul class="home__tiles" role="list">
+        <li *ngFor="let entry of state.data.categories; trackBy: trackById">
+          <a class="home__tile" routerLink="/menu" [queryParams]="{ category: entry.category.id }">
+            <span class="home__tile-name">{{ entry.category.name }}</span>
+            <span class="home__tile-desc">{{ entry.category.description }}</span>
+            <span class="home__tile-count">{{ entry.count }} {{ entry.count === 1 ? 'dish' : 'dishes' }}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  </ng-container>
+</ng-container>

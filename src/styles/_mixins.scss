@@ -1,0 +1,73 @@
+@use 'sass:map';
+@use 'variables' as v;
+
+// Mobile-first media query: @include up('md') { ... }
+@mixin up($name) {
+  $min: map.get(v.$breakpoints, $name);
+  @if not $min {
+    @error 'Unknown breakpoint `#{$name}`. Use one of: #{map.keys(v.$breakpoints)}';
+  }
+  @media (min-width: $min) {
+    @content;
+  }
+}
+
+// Below a breakpoint (exclusive): @include down('md') { ... }
+@mixin down($name) {
+  $min: map.get(v.$breakpoints, $name);
+  @if not $min {
+    @error 'Unknown breakpoint `#{$name}`.';
+  }
+  @media (max-width: ($min - 0.02px)) {
+    @content;
+  }
+}
+
+// Hover effects only on devices that truly hover (avoids sticky hover on touch).
+@mixin hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @content;
+    }
+  }
+}
+
+@mixin focus-ring($offset: 2px) {
+  outline: 2px solid var(--ub-color-focus);
+  outline-offset: $offset;
+}
+
+@mixin visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@mixin transition($properties...) {
+  transition-property: $properties;
+  transition-duration: var(--ub-duration-base);
+  transition-timing-function: var(--ub-ease);
+}
+
+@mixin line-clamp($lines) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: $lines;
+  line-clamp: $lines;
+  overflow: hidden;
+}
+
+@mixin eyebrow {
+  font-family: var(--ub-font-sans);
+  font-size: var(--ub-font-size-label);
+  font-weight: var(--ub-font-weight-semibold);
+  letter-spacing: 0.12em;
+  line-height: var(--ub-line-height-snug);
+  text-transform: uppercase;
+}
