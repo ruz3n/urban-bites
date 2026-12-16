@@ -6,6 +6,12 @@ export interface CartLine {
   quantity: number;
 }
 
+/** What is saved (version 2): one restaurant and its dishes. A non-empty cart always has a restaurant. */
+export interface CartState {
+  restaurantId: string | null;
+  lines: CartLine[];
+}
+
 export type FulfilmentMethod = 'delivery' | 'pickup';
 
 export interface CartEntry {
@@ -23,6 +29,8 @@ export interface OrderSummary {
 }
 
 export interface CartView {
+  /** The restaurant every entry belongs to; null when the cart is empty. */
+  restaurantId: string | null;
   entries: CartEntry[];
   /** Null when the cart is empty, so no fee is shown on an empty cart. */
   summary: OrderSummary | null;
@@ -37,4 +45,9 @@ export interface AddToCartResult {
   quantity: number;
   /** True when the request was capped by the per-dish limit. */
   limited: boolean;
+  /**
+   * Set when nothing was added because the dish is from a different restaurant than
+   * the cart. The cart is unchanged; the UI asks before switching restaurants.
+   */
+  conflict?: { cartRestaurantId: string; itemRestaurantId: string; requested: number };
 }

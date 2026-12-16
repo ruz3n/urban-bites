@@ -5,8 +5,10 @@ import { of } from 'rxjs';
 import { CART_STORAGE } from '../../../core/services/cart-storage';
 import { CartService } from '../../../core/services/cart.service';
 import { MenuService } from '../../../core/services/menu.service';
+import { RestaurantService } from '../../../core/services/restaurant.service';
 import { SharedModule } from '../../../shared/shared.module';
-import { MENU_FIXTURE } from '../../../testing/menu-fixture';
+import { MENU_FIXTURE, RESTAURANT_FIXTURE } from '../../../testing/menu-fixture';
+import { DEFAULT_RESTAURANT_ID as R } from '../../../core/config/restaurants';
 import { CartPageComponent } from './cart-page.component';
 
 describe('CartPageComponent', () => {
@@ -19,8 +21,12 @@ describe('CartPageComponent', () => {
       imports: [RouterTestingModule, SharedModule],
       declarations: [CartPageComponent],
       providers: [
-        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE) } },
+        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
         { provide: CART_STORAGE, useValue: null },
+        {
+          provide: RestaurantService,
+          useValue: { getRestaurant: (id: string) => of(RESTAURANT_FIXTURE.restaurants.find((r) => r.id === id) ?? null) },
+        },
       ],
     }).compileComponents();
     cart = TestBed.inject(CartService);
@@ -34,7 +40,7 @@ describe('CartPageComponent', () => {
     fixture.detectChanges();
     expect(text('h1')).toBe('Your cart');
     expect(text('.cart-page__empty-title')).toBe('Your cart is empty');
-    expect(el().querySelector('.cart-page__empty a')?.getAttribute('href')).toBe('/menu');
+    expect(el().querySelector('.cart-page__empty a')?.getAttribute('href')).toBe('/restaurants');
     expect(el().querySelector('app-order-summary')).toBeNull();
     expect(el().querySelector('a[href="/checkout"]')).toBeNull();
     expect(el().textContent).not.toContain('Delivery fee');
@@ -46,7 +52,7 @@ describe('CartPageComponent', () => {
     fixture.detectChanges();
     const lines = el().querySelectorAll('.line');
     expect(lines.length).toBe(2);
-    expect(lines[0].querySelector('.line__name a')?.getAttribute('href')).toBe('/menu/a1');
+    expect(lines[0].querySelector('.line__name a')?.getAttribute('href')).toBe(`/restaurants/${R}/menu/a1`);
     expect(lines[0].querySelector('img')?.getAttribute('alt')).toBe('Alt a1');
     expect(lines[0].querySelector('.line__total')?.textContent).toContain('NPR 200');
     const rows = Array.from(el().querySelectorAll('.summary__row')).map((r) =>
@@ -72,7 +78,7 @@ describe('CartPageComponent', () => {
   }));
 
   it('shows the limit at 20 per dish', () => {
-    cart.setQuantity('a2', 20);
+    cart.add(MENU_FIXTURE.items[1], 20);
     fixture.detectChanges();
     expect(text('.line__limit')).toBe('Maximum of 20 per dish.');
     expect(el().querySelector('button[aria-label="Increase quantity of Alpha Curry"]')?.getAttribute('aria-disabled')).toBe('true');
@@ -98,5 +104,15 @@ describe('CartPageComponent', () => {
   it('explains when the cart cannot be saved on this device', () => {
     fixture.detectChanges();
     expect(text('.cart-page__notice')).toContain('only last for this visit');
+  });
+
+  it('names the restaurant the dishes come from and links each dish under it', () => {
+    const cart = TestBed.inject(CartService);
+    cart.add(MENU_FIXTURE.items[0]);
+    fixture.detectChanges();
+    const from = fixture.nativeElement.querySelector('.cart-page__restaurant') as HTMLElement;
+    expect(from.textContent?.replace(/\s+/g, ' ').trim()).toBe('From Default Test Restaurant');
+    expect(from.querySelector('a')?.getAttribute('href')).toBe(`/restaurants/${R}`);
+    expect(fixture.nativeElement.querySelector('.line__name a')?.getAttribute('href')).toBe(`/restaurants/${R}/menu/a1`);
   });
 });

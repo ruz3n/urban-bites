@@ -1,6 +1,6 @@
-<div class="ub-container details">
-  <a class="details__back" routerLink="/menu" [queryParams]="menuService.lastMenuQuery">
-    <span aria-hidden="true">←</span> Back to menu
+<div *ngIf="restaurantId$ | async as restaurantId" class="ub-container details">
+  <a class="details__back" [routerLink]="menuLink(restaurantId)" [queryParams]="menuService.lastMenuQuery[restaurantId]">
+    <span aria-hidden="true">←</span> Back to {{ (restaurant$ | async)?.name ?? 'the' }} menu
   </a>
 
   <ng-container *ngIf="state$ | async as state">
@@ -15,7 +15,7 @@
       <div *ngIf="!state.data" class="details__missing">
         <h1 class="ub-h1">Dish not found</h1>
         <p>We couldn't find that dish. It may have been removed from the menu.</p>
-        <a class="ub-btn ub-btn--primary" routerLink="/menu">Browse the menu</a>
+        <a class="ub-btn ub-btn--primary" [routerLink]="menuLink(restaurantId)">Browse the menu</a>
       </div>
 
       <article *ngIf="state.data as found" class="details__body">
@@ -34,7 +34,7 @@
           <a
             *ngIf="found.category"
             class="ub-eyebrow details__category"
-            routerLink="/menu"
+            [routerLink]="menuLink(restaurantId)"
             [queryParams]="{ category: found.category.id }"
           >{{ found.category.name }}</a>
           <h1 class="ub-h1 details__name">{{ found.item.name }}</h1>

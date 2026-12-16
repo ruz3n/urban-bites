@@ -10,7 +10,7 @@
   <div *ngIf="(removedUnavailable$ | async) as removed" class="cart-page__notice" role="alert">
     <span>
       {{ removed === 1 ? 'One dish in your saved cart is' : removed + ' dishes in your saved cart are' }}
-      no longer on the menu and {{ removed === 1 ? 'was' : 'were' }} removed.
+      no longer available and {{ removed === 1 ? 'was' : 'were' }} removed.
     </span>
     <button type="button" class="ub-btn ub-btn--ghost ub-btn--sm cart-page__dismiss" (click)="cart.dismissRemovedNotice()">
       Dismiss
@@ -21,6 +21,9 @@
     <div *ngIf="view.entries.length; else empty" class="cart-page__layout">
       <section class="cart-page__lines" aria-labelledby="cart-items-heading">
         <h2 id="cart-items-heading" class="ub-visually-hidden">Items in your cart</h2>
+        <p *ngIf="restaurant$ | async as restaurant" class="cart-page__restaurant">
+          From <a [routerLink]="restaurantLink(restaurant.id)">{{ restaurant.name }}</a>
+        </p>
         <ul class="lines" role="list">
           <li *ngFor="let entry of view.entries; trackBy: trackById" class="line" [attr.data-line]="entry.item.id">
             <img
@@ -35,7 +38,7 @@
               decoding="async"
             />
             <div class="line__body">
-              <h3 class="line__name"><a [routerLink]="['/menu', entry.item.id]">{{ entry.item.name }}</a></h3>
+              <h3 class="line__name"><a [routerLink]="dishLink(entry.item.restaurantId, entry.item.id)">{{ entry.item.name }}</a></h3>
               <p class="line__unit">NPR {{ entry.item.price | number: '1.0-0' }} each</p>
               <div class="line__controls">
                 <app-quantity-stepper
@@ -78,7 +81,7 @@
     <div class="cart-page__empty">
       <p class="cart-page__empty-title">Your cart is empty</p>
       <p class="cart-page__empty-text">Add a few dishes from the menu and they'll appear here.</p>
-      <a class="ub-btn ub-btn--primary" routerLink="/menu">Browse the menu</a>
+      <a class="ub-btn ub-btn--primary" routerLink="/restaurants">Browse restaurants</a>
     </div>
   </ng-template>
 

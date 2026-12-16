@@ -9,7 +9,9 @@ import { CartService } from '../../../core/services/cart.service';
 import { MenuService } from '../../../core/services/menu.service';
 import { ORDER_REFERENCE_FACTORY, OrderPlacementError, OrderService } from '../../../core/services/order.service';
 import { SharedModule } from '../../../shared/shared.module';
-import { MENU_FIXTURE } from '../../../testing/menu-fixture';
+import { MENU_FIXTURE, RESTAURANT_FIXTURE } from '../../../testing/menu-fixture';
+import { DEFAULT_RESTAURANT_ID as R } from '../../../core/config/restaurants';
+import { RestaurantService } from '../../../core/services/restaurant.service';
 import { CheckoutPageComponent } from './checkout-page.component';
 
 class MemoryStorage {
@@ -24,14 +26,17 @@ describe('CheckoutPageComponent', () => {
   let cart: CartService;
   let router: Router;
   const [a1, a2] = MENU_FIXTURE.items;
+  let knownRestaurants: typeof RESTAURANT_FIXTURE.restaurants;
 
   beforeEach(async () => {
+    knownRestaurants = RESTAURANT_FIXTURE.restaurants;
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, ReactiveFormsModule, SharedModule],
       declarations: [CheckoutPageComponent],
       providers: [
-        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE) } },
+        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
         { provide: CART_STORAGE, useValue: new MemoryStorage() },
+        { provide: RestaurantService, useValue: { getRestaurant: (id: string) => of(knownRestaurants.find((r) => r.id === id) ?? null) } },
         { provide: ORDER_REFERENCE_FACTORY, useValue: () => 'UB-20261214-TEST' },
       ],
     }).compileComponents();
@@ -59,7 +64,7 @@ describe('CheckoutPageComponent', () => {
     expect(text('h1')).toBe('Checkout');
     expect(text('.checkout__empty-title')).toBe('Your cart is empty');
     expect(el().querySelector('form')).toBeNull();
-    expect(el().querySelector('.checkout__empty a')?.getAttribute('href')).toBe('/menu');
+    expect(el().querySelector('.checkout__empty a')?.getAttribute('href')).toBe('/restaurants');
   });
 
   it('defaults to delivery and shows a read-only review with the NPR 100 fee and Edit cart link', () => {
@@ -70,6 +75,7 @@ describe('CheckoutPageComponent', () => {
     expect(Array.from(item.children).map((c) => c.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Alpha Dumpling × 2', 'NPR 200']);
     expect(rows()).toEqual(['Subtotal (2 items) = NPR 200', 'Delivery fee = NPR 100', 'Total = NPR 300']);
     expect(el().querySelector('a.checkout__edit')?.getAttribute('href')).toBe('/cart');
+    expect(text('.checkout__restaurant')).toBe('From Default Test Restaurant');
     expect(el().querySelector('app-quantity-stepper')).toBeNull();
     expect(text('.checkout__demo')).toContain('no payment is taken');
     const labels = Array.from(el().querySelectorAll('.checkout__option')).map((l) => l.textContent?.trim());
@@ -152,6 +158,7 @@ describe('CheckoutPageComponent', () => {
       notes: '',
     });
     expect(cart.quantityOf('a1')).toBe(0);
+    expect(TestBed.inject(OrderService).getOrder('UB-20261214-TEST')?.restaurant).toEqual({ id: R, name: 'Default Test Restaurant' });
     expect(router.navigate).toHaveBeenCalledWith(['/order', 'UB-20261214-TEST'], { replaceUrl: true });
     expect(el().querySelector('.checkout__empty')).toBeNull();
   }));
@@ -171,6 +178,22 @@ describe('CheckoutPageComponent', () => {
     expect(document.activeElement).toBe(q('.checkout__place-error'));
     expect(cart.quantityOf('a1')).toBe(1);
     expect(text('button[type=submit]')).toBe('Place order');
+    expect(router.navigate).not.toHaveBeenCalled();
+  }));
+
+  it('refuses to place an order when the cart restaurant is not valid, keeping the cart', fakeAsync(() => {
+    cart.add(a1);
+    knownRestaurants = [];
+    fixture.detectChanges();
+    type('#checkout-name', 'Asha');
+    type('#checkout-phone', '9801234567');
+    type('#checkout-address', 'Lakeside');
+    submit();
+    flush();
+    fixture.detectChanges();
+    expect(text('.checkout__place-error')).toContain("the order hasn't been placed");
+    expect(cart.quantityOf('a1')).toBe(1);
+    expect(TestBed.inject(OrderService).getOrders()).toEqual([]);
     expect(router.navigate).not.toHaveBeenCalled();
   }));
 });

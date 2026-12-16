@@ -12,7 +12,7 @@ describe('FooterComponent', () => {
     const fixture = TestBed.createComponent(FooterComponent);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Demo menu created for a technical assessment.',
+      'Demo restaurant ordering platform created for a technical assessment.',
     );
   });
 });

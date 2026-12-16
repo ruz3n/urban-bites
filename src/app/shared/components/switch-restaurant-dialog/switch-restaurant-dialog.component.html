@@ -1,0 +1,22 @@
+<dialog
+  #dialog
+  class="switch-dialog"
+  aria-labelledby="switch-dialog-title"
+  aria-describedby="switch-dialog-text"
+  (close)="onClose()"
+>
+  <ng-container *ngIf="request">
+    <h2 id="switch-dialog-title" class="ub-h3 switch-dialog__title">Switch restaurant?</h2>
+    <div id="switch-dialog-text">
+      <p>
+        Your cart contains items from {{ request.fromName }}. Switching to {{ request.toName }} will clear your
+        current cart.
+      </p>
+      <p>Do you want to continue?</p>
+    </div>
+    <div class="switch-dialog__actions">
+      <button type="button" class="ub-btn ub-btn--secondary" autofocus (click)="choose(false)">Cancel</button>
+      <button type="button" class="ub-btn ub-btn--primary" (click)="choose(true)">Switch restaurant</button>
+    </div>
+  </ng-container>
+</dialog>

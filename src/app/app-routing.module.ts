@@ -2,10 +2,11 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
 import { DEV_ROUTES } from './dev/dev-routes';
+import { legacyDishRedirect, legacyMenuRedirect } from './features/restaurants/restaurant-routing';
 
 /**
- * Page titles live on each feature's child routes (HOME_ROUTES, MENU_ROUTES,
- * NOT_FOUND_ROUTES), so every page sets its own title.
+ * Page titles live on each feature's child routes (HOME_ROUTES, RESTAURANT_ROUTES,
+ * MENU_ROUTES, NOT_FOUND_ROUTES), so every page sets its own title.
  */
 export const APP_ROUTES: Routes = [
   {
@@ -14,8 +15,16 @@ export const APP_ROUTES: Routes = [
     loadChildren: () => import('./features/home/home.module').then((m) => m.HomeModule),
   },
   {
+    path: 'restaurants',
+    loadChildren: () => import('./features/restaurants/restaurants.module').then((m) => m.RestaurantsModule),
+  },
+  {
+    // Old single-restaurant links: redirected to the restaurant-specific pages.
     path: 'menu',
-    loadChildren: () => import('./features/menu/menu.module').then((m) => m.MenuModule),
+    children: [
+      { path: '', pathMatch: 'full', canActivate: [legacyMenuRedirect], children: [] },
+      { path: ':itemId', canActivate: [legacyDishRedirect], children: [] },
+    ],
   },
   {
     path: 'cart',
@@ -37,7 +46,11 @@ export const APP_ROUTES: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(APP_ROUTES, { scrollPositionRestoration: 'enabled' })],
+  imports: [RouterModule.forRoot(APP_ROUTES, {
+      scrollPositionRestoration: 'enabled',
+      // A cancelled back/forward navigation (e.g. a declined restaurant switch) puts the history position back.
+      canceledNavigationResolution: 'computed',
+    })],
   exports: [RouterModule],
 })
 export class AppRoutingModule {}

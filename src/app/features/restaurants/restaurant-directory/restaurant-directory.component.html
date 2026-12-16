@@ -1,0 +1,41 @@
+<div class="ub-container ub-section directory">
+  <header class="directory__header">
+    <p class="ub-eyebrow">Urban Bites</p>
+    <h1 class="ub-h1">Restaurants</h1>
+    <p class="ub-body-lg directory__lead">Choose a restaurant to see its dishes and order.</p>
+  </header>
+
+  <ng-container *ngIf="state$ | async as state">
+    <p *ngIf="state.status === 'loading'" role="status">Loading restaurants…</p>
+
+    <div *ngIf="state.status === 'error'" role="alert">
+      <p>The restaurants couldn't be loaded. Check your connection and try again.</p>
+      <button type="button" class="ub-btn ub-btn--secondary" (click)="retry()">Try again</button>
+    </div>
+
+    <ng-container *ngIf="state.status === 'ready'">
+      <h2 class="ub-visually-hidden">All restaurants</h2>
+      <ul class="ub-grid directory__list" role="list">
+        <li *ngFor="let restaurant of state.data.list; trackBy: trackById">
+          <app-food-card
+            [name]="restaurant.name"
+            [description]="restaurant.description"
+            [imageUrl]="image(restaurant.image).src"
+            [imageSrcset]="image(restaurant.image).srcset"
+            [imageSizes]="cardSizes"
+            [imageAlt]="restaurant.imageAlt"
+            [link]="restaurantLink(restaurant.id)"
+          >
+            <a
+              cardActions
+              class="ub-btn ub-btn--secondary"
+              [routerLink]="menuLink(restaurant.id)"
+              [attr.aria-label]="'View the ' + restaurant.name + ' menu'"
+            >View menu</a>
+          </app-food-card>
+        </li>
+      </ul>
+      <p class="ub-small directory__notice">{{ state.data.notice }}</p>
+    </ng-container>
+  </ng-container>
+</div>

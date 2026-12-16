@@ -11,12 +11,13 @@ import {
 import { formatNumber } from '@angular/common';
 import { FormBuilder } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subscription, catchError, combineLatest, map, of, startWith } from 'rxjs';
+import { Subscription, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 
 import { CART_RULES } from '../../../core/config/cart-rules';
 import { FulfilmentMethod } from '../../../core/models/cart.models';
 import { CartService } from '../../../core/services/cart.service';
 import { OrderPlacementError, OrderService } from '../../../core/services/order.service';
+import { RestaurantService } from '../../../core/services/restaurant.service';
 import {
   CHECKOUT_RULES,
   checkoutErrorMessage,
@@ -60,6 +61,12 @@ export class CheckoutPageComponent implements OnDestroy {
     startWith(this.form.controls.fulfilment.value),
   );
 
+  /** The cart's own restaurant (never one passed in from elsewhere). */
+  readonly restaurant$ = this.cart.restaurantId$.pipe(
+    switchMap((id) => (id ? this.restaurants.getRestaurant(id) : of(null))),
+    catchError(() => of(null)),
+  );
+
   /** Live cart with the summary recalculated for the chosen option; null if the menu could not load. */
   readonly view$ = combineLatest([this.cart.view$, this.fulfilment$]).pipe(
     map(([view, fulfilment]) => ({ entries: view.entries, summary: calculateOrderSummary(view.entries, fulfilment) })),
@@ -83,6 +90,7 @@ export class CheckoutPageComponent implements OnDestroy {
     private readonly cart: CartService,
     private readonly orders: OrderService,
     private readonly router: Router,
+    private readonly restaurants: RestaurantService,
     private readonly host: ElementRef<HTMLElement>,
     private readonly cdr: ChangeDetectorRef,
     @Inject(LOCALE_ID) private readonly locale: string,
@@ -162,6 +170,8 @@ export class CheckoutPageComponent implements OnDestroy {
       case 'storage-unavailable':
       case 'storage-write':
         return "Your order couldn't be saved on this device, so it hasn't been placed. Your cart is unchanged. Check that your browser allows this site to store data, then try again.";
+      case 'invalid-cart':
+        return "Your cart couldn't be checked against the restaurant's menu, so the order hasn't been placed. Please review your cart and try again.";
       case 'empty-cart':
         return 'Your cart is empty, so there is nothing to order.';
       case 'in-progress':

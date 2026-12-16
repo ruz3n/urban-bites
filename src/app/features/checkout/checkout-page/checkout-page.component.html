@@ -126,6 +126,7 @@
             <h2 id="checkout-review-title" class="checkout__review-title">Review your order</h2>
             <a class="checkout__edit" routerLink="/cart">Edit cart</a>
           </div>
+          <p *ngIf="restaurant$ | async as restaurant" class="checkout__restaurant">From {{ restaurant.name }}</p>
           <ul class="checkout__items" role="list">
             <li *ngFor="let entry of view.entries" class="checkout__item">
               <span>{{ entry.item.name }} <span class="checkout__qty">× {{ entry.quantity }}</span></span>
@@ -153,7 +154,7 @@
     <div class="checkout__empty">
       <p class="checkout__empty-title">Your cart is empty</p>
       <p class="checkout__empty-text">Add some dishes before checking out.</p>
-      <a class="ub-btn ub-btn--primary" routerLink="/menu">Browse the menu</a>
+      <a class="ub-btn ub-btn--primary" routerLink="/restaurants">Browse the menu</a>
     </div>
   </ng-template>
 

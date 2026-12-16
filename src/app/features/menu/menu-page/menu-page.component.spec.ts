@@ -5,9 +5,16 @@ import { BehaviorSubject, of } from 'rxjs';
 
 import { CART_STORAGE } from '../../../core/services/cart-storage';
 import { CartService } from '../../../core/services/cart.service';
-import { MenuService } from '../../../core/services/menu.service';
+import { MenuService, restaurantMenu } from '../../../core/services/menu.service';
+import { RestaurantService } from '../../../core/services/restaurant.service';
 import { SharedModule } from '../../../shared/shared.module';
-import { MENU_FIXTURE_SORTED as MENU_FIXTURE } from '../../../testing/menu-fixture';
+import {
+  MENU_FIXTURE_SORTED as MENU_FIXTURE,
+  MULTI_MENU_FIXTURE,
+  OTHER_RESTAURANT_ID,
+  RESTAURANT_FIXTURE,
+} from '../../../testing/menu-fixture';
+import { DEFAULT_RESTAURANT_ID as R } from '../../../core/config/restaurants';
 import { MenuPageComponent, buildView } from './menu-page.component';
 
 describe('buildView', () => {
@@ -34,16 +41,28 @@ describe('buildView', () => {
 describe('MenuPageComponent', () => {
   let fixture: ComponentFixture<MenuPageComponent>;
   let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let routeParams$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let router: Router;
+  let menuService: { lastMenuQuery: Record<string, unknown>; getAllMenus: () => unknown; getRestaurantMenu: (id: string) => unknown };
 
   beforeEach(async () => {
     params$ = new BehaviorSubject(convertToParamMap({}));
+    routeParams$ = new BehaviorSubject(convertToParamMap({ restaurantId: R }));
+    menuService = {
+      lastMenuQuery: {},
+      getAllMenus: () => of(MULTI_MENU_FIXTURE),
+      getRestaurantMenu: (id: string) => of(restaurantMenu(MULTI_MENU_FIXTURE, id)),
+    };
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, SharedModule],
       declarations: [MenuPageComponent],
       providers: [
-        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), lastMenuQuery: {} } },
-        { provide: ActivatedRoute, useValue: { queryParamMap: params$ } },
+        { provide: MenuService, useValue: menuService },
+        {
+          provide: RestaurantService,
+          useValue: { getRestaurant: (id: string) => of(RESTAURANT_FIXTURE.restaurants.find((r) => r.id === id) ?? null) },
+        },
+        { provide: ActivatedRoute, useValue: { queryParamMap: params$, paramMap: routeParams$ } },
         { provide: CART_STORAGE, useValue: null },
       ],
     }).compileComponents();
@@ -93,9 +112,44 @@ describe('MenuPageComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { category: null } }));
   });
 
-  it('links each card to its details page', () => {
+  it('links each card to its details page under the same restaurant', () => {
     const link = el().querySelector<HTMLAnchorElement>('app-food-card a.food-card__link');
-    expect(link?.getAttribute('href')).toBe('/menu/a1');
+    expect(link?.getAttribute('href')).toBe(`/restaurants/${R}/menu/a1`);
+  });
+
+  it('shows the restaurant name, linking back to its page', () => {
+    const name = el().querySelector<HTMLAnchorElement>('.menu-page__restaurant a');
+    expect(name?.textContent).toContain('Default Test Restaurant');
+    expect(name?.getAttribute('href')).toBe(`/restaurants/${R}`);
+  });
+
+  it('shows only the selected restaurant’s dishes and categories', () => {
+    routeParams$.next(convertToParamMap({ restaurantId: OTHER_RESTAURANT_ID }));
+    fixture.detectChanges();
+    const names = Array.from(el().querySelectorAll('app-food-card h3')).map((h) => h.textContent?.trim());
+    expect(names).toEqual(['Omega Dumpling', 'Omega Tea']);
+    const chips = Array.from(el().querySelectorAll('app-category-nav button')).map((b) => b.textContent?.replace(/\s+/g, ' ').trim());
+    expect(chips).toEqual(['All 2', 'Other X 1', 'Other Y 1']);
+    expect(el().querySelector('.menu-page__restaurant')?.textContent).toContain('Other Test Restaurant');
+  });
+
+  it('keeps search and category filters within the restaurant', () => {
+    params$.next(convertToParamMap({ q: 'omega' }));
+    fixture.detectChanges();
+    expect(el().querySelectorAll('app-food-card').length).toBe(0);
+    expect(el().textContent).toContain('No dishes found for “omega”');
+
+    // A category from another restaurant is ignored: all of this restaurant's dishes show.
+    params$.next(convertToParamMap({ category: 'oth-x' }));
+    fixture.detectChanges();
+    expect(el().querySelectorAll('app-food-card').length).toBe(3);
+  });
+
+  it('remembers the last filters per restaurant', () => {
+    params$.next(convertToParamMap({ category: 'cat-a', q: 'curry' }));
+    routeParams$.next(convertToParamMap({ restaurantId: OTHER_RESTAURANT_ID }));
+    params$.next(convertToParamMap({}));
+    expect(menuService.lastMenuQuery).toEqual({ [R]: { category: 'cat-a', q: 'curry' }, [OTHER_RESTAURANT_ID]: {} });
   });
 
   it('adds a dish from its card with a labelled button, and alt text from the menu', () => {

@@ -1,5 +1,10 @@
 <div class="ub-container menu-page">
   <header class="menu-page__header">
+    <ng-container *ngIf="view$ | async as state">
+      <p *ngIf="state.status === 'ready' && state.data.restaurant as restaurant" class="ub-eyebrow menu-page__restaurant">
+        <a [routerLink]="restaurantLink(restaurant.id)">{{ restaurant.name }}</a>
+      </p>
+    </ng-container>
     <h1 class="ub-h1 menu-page__title">Menu</h1>
 
     <form class="menu-page__search" role="search" (submit)="onSearchSubmit($event)">
@@ -11,7 +16,7 @@
           class="ub-input"
           type="search"
           autocomplete="off"
-          placeholder="Try “momo” or “paneer”"
+          placeholder="Search dishes…"
           [value]="query"
           (input)="onSearchInput(searchInput.value)"
         />
@@ -64,7 +69,7 @@
               [imageSrcset]="image(item).srcset"
               [imageSizes]="cardSizes"
               [imageAlt]="item.imageAlt"
-              [link]="['/menu', item.id]"
+              [link]="dishLink(item.restaurantId, item.id)"
             >
               <button
                 cardActions

@@ -15,7 +15,7 @@ describe('HomeComponent', () => {
       imports: [RouterTestingModule, SharedModule],
       declarations: [HomeComponent],
       providers: [
-        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE) } },
+        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
         { provide: CART_STORAGE, useValue: null },
       ],
     }).compileComponents();
@@ -40,7 +40,7 @@ describe('HomeComponent', () => {
       imports: [RouterTestingModule, SharedModule],
       declarations: [HomeComponent],
       providers: [
-        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE) } },
+        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
         { provide: CART_STORAGE, useValue: null },
       ],
     }).compileComponents();
@@ -64,13 +64,13 @@ describe('HomeComponent', () => {
   it('leaves out categories with no dishes', async () => {
     const menu = {
       ...MENU_FIXTURE,
-      categories: [...MENU_FIXTURE.categories, { id: 'cat-c', name: 'Empty', description: 'None.', order: 3 }],
+      categories: [...MENU_FIXTURE.categories, { id: 'cat-c', restaurantId: MENU_FIXTURE.categories[0].restaurantId, name: 'Empty', description: 'None.', order: 3 }],
     };
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, SharedModule],
       declarations: [HomeComponent],
       providers: [
-        { provide: MenuService, useValue: { getMenu: () => of(menu) } },
+        { provide: MenuService, useValue: { getMenu: () => of(menu), getAllMenus: () => of(menu) } },
         { provide: CART_STORAGE, useValue: null },
       ],
     }).compileComponents();
@@ -85,7 +85,7 @@ describe('HomeComponent', () => {
       imports: [RouterTestingModule, SharedModule],
       declarations: [HomeComponent],
       providers: [
-        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE) } },
+        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
         { provide: CART_STORAGE, useValue: null },
       ],
     }).compileComponents();
@@ -104,7 +104,7 @@ describe('HomeComponent', () => {
       imports: [RouterTestingModule, SharedModule],
       declarations: [HomeComponent],
       providers: [
-        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE) } },
+        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
         { provide: CART_STORAGE, useValue: null },
       ],
     }).compileComponents();

@@ -7,15 +7,19 @@ import { PlacedOrder } from '../../../core/models/order.models';
 import { CART_STORAGE } from '../../../core/services/cart-storage';
 import { MenuService } from '../../../core/services/menu.service';
 import { of } from 'rxjs';
-import { MENU_FIXTURE } from '../../../testing/menu-fixture';
+import { MENU_FIXTURE, OTHER_RESTAURANT_ID, RESTAURANT_FIXTURE } from '../../../testing/menu-fixture';
+import { DEFAULT_RESTAURANT_ID as R } from '../../../core/config/restaurants';
+import { RestaurantService } from '../../../core/services/restaurant.service';
 import { ORDERS_STORAGE_KEY } from '../../../core/services/order.service';
 import { SharedModule } from '../../../shared/shared.module';
 import { orderTitleResolver } from '../order-title.resolver';
 import { DEMO_CONFIRMATION_NOTICE, OrderConfirmationComponent } from './order-confirmation.component';
 
 const ORDER: PlacedOrder = {
-  version: 1,
+  version: 2,
   reference: 'UB-20261214-K7QX',
+  // Deliberately differs from the catalogue name: the page must show the saved snapshot.
+  restaurant: { id: R, name: 'Default Test Restaurant (as ordered)' },
   placedAt: '2026-12-14T06:30:00.000Z',
   fulfilment: 'delivery',
   customer: { name: 'Asha Gurung', phone: '9801234567', address: 'Ward 4, Lakeside', landmark: 'Near the temple' },
@@ -29,14 +33,15 @@ describe('OrderConfirmationComponent', () => {
   let store: Map<string, string>;
 
   beforeEach(async () => {
-    store = new Map([[ORDERS_STORAGE_KEY, JSON.stringify([ORDER, { ...ORDER, reference: 'UB-20261214-PICK', fulfilment: 'pickup', customer: { name: 'Bikash', phone: '9712345678' }, notes: '', summary: { ...ORDER.summary, fulfilment: 'pickup', deliveryFee: 0, total: 600 } }])]]);
+    store = new Map([[ORDERS_STORAGE_KEY, JSON.stringify([ORDER, { ...ORDER, reference: 'UB-20261214-PICK', restaurant: { id: OTHER_RESTAURANT_ID, name: 'Other Test Restaurant' }, fulfilment: 'pickup', customer: { name: 'Bikash', phone: '9712345678' }, notes: '', summary: { ...ORDER.summary, fulfilment: 'pickup', deliveryFee: 0, total: 600 } }])]]);
     params$ = new BehaviorSubject(convertToParamMap({ reference: ORDER.reference }));
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, SharedModule],
       declarations: [OrderConfirmationComponent],
       providers: [
         { provide: ActivatedRoute, useValue: { paramMap: params$ } },
-        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE) } },
+        { provide: RestaurantService, useValue: { getRestaurant: (id: string) => of(RESTAURANT_FIXTURE.restaurants.find((r) => r.id === id) ?? null) } },
+        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
         { provide: CART_STORAGE, useValue: { getItem: (k: string) => store.get(k) ?? null, setItem: () => undefined, removeItem: () => undefined } },
       ],
     }).compileComponents();
@@ -63,7 +68,9 @@ describe('OrderConfirmationComponent', () => {
     expect(text('.confirmation__line-total')).toBe('NPR 600');
     const rows = Array.from(el.querySelectorAll('.summary__row')).map((r) => Array.from(r.children).map((c) => c.textContent?.trim()).join(' = '));
     expect(rows).toEqual(['Subtotal (2 items) = NPR 600', 'Delivery fee = NPR 100', 'Total = NPR 700']);
-    expect(Array.from(el.querySelectorAll('.confirmation__actions a')).map((a) => a.getAttribute('href'))).toEqual(['/menu', '/']);
+    expect(Array.from(el.querySelectorAll('.confirmation__actions a')).map((a) => a.getAttribute('href'))).toEqual([`/restaurants/${R}/menu`, '/']);
+    expect(text('.confirmation__actions a')).toBe('Back to Default Test Restaurant (as ordered) menu');
+    expect(el.querySelector('.confirmation__facts')?.textContent).toContain('RestaurantDefault Test Restaurant (as ordered)');
     expect(el.textContent).not.toMatch(/paid|payment received|card|cash/i);
   });
 
@@ -74,12 +81,19 @@ describe('OrderConfirmationComponent', () => {
     expect(el.textContent).not.toContain('Delivery address');
   });
 
+  it('shows each order with its own restaurant, whichever order is opened', () => {
+    params$.next(convertToParamMap({ reference: 'UB-20261214-PICK' }));
+    const { el } = render();
+    expect(el.querySelector('.confirmation__facts')?.textContent).toContain('Other Test Restaurant');
+    expect(el.querySelector('.confirmation__actions a')?.getAttribute('href')).toBe(`/restaurants/${OTHER_RESTAURANT_ID}/menu`);
+  });
+
   it('shows Order not found for unknown or malformed references', () => {
     for (const reference of ['UB-20261214-NONE', 'not-a-ref']) {
       params$.next(convertToParamMap({ reference }));
       const { el, text } = render();
       expect(text('h1')).withContext(reference).toBe('Order not found');
-      expect(el.querySelector('.confirmation__actions a')?.getAttribute('href')).toBe('/menu');
+      expect(el.querySelector('.confirmation__actions a')?.getAttribute('href')).toBe('/restaurants');
     }
   });
 

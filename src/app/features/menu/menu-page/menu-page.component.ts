@@ -8,14 +8,17 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, Subject, combineLatest, debounceTime, map, switchMap, takeUntil } from 'rxjs';
+import { BehaviorSubject, Subject, combineLatest, debounceTime, distinctUntilChanged, map, switchMap, takeUntil } from 'rxjs';
 
 import { MenuCategoryData, MenuData, MenuItem } from '../../../core/models/menu.models';
 import { CartService } from '../../../core/services/cart.service';
 import { MenuService } from '../../../core/services/menu.service';
+import { RestaurantService } from '../../../core/services/restaurant.service';
 import { LoadState, toLoadState } from '../../../core/utils/load-state';
 import { itemImage } from '../../../core/utils/menu-images';
 import { filterMenuItems } from '../../../core/utils/menu-search';
+import { dishLink, restaurantLink } from '../../../core/utils/restaurant-links';
+import { Restaurant } from '../../../core/models/restaurant.models';
 import { MenuCategory } from '../../../shared/models';
 
 export const ALL_CATEGORIES = 'all';
@@ -41,6 +44,8 @@ export class MenuPageComponent implements OnInit, OnDestroy {
   @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;
 
   readonly image = itemImage;
+  readonly dishLink = dishLink;
+  readonly restaurantLink = restaurantLink;
   readonly cardSizes = '(min-width: 1024px) 300px, (min-width: 600px) 50vw, 100vw';
 
   /** Text in the search box; can run ahead of the URL while typing. */
@@ -50,20 +55,34 @@ export class MenuPageComponent implements OnInit, OnDestroy {
   private readonly typed$ = new Subject<string>();
   private readonly destroy$ = new Subject<void>();
 
-  readonly view$ = combineLatest([
-    this.retry$.pipe(switchMap(() => toLoadState(this.menuService.getMenu()))),
-    this.route.queryParamMap,
-  ]).pipe(
-    map(([state, params]): LoadState<MenuView> => {
+  /** The restaurant in the URL (inherited from `restaurants/:restaurantId`). */
+  private readonly restaurantId$ = this.route.paramMap.pipe(
+    map((params) => params.get('restaurantId') ?? ''),
+    distinctUntilChanged(),
+  );
+
+  readonly view$ = combineLatest([this.restaurantId$, this.retry$]).pipe(
+    switchMap(([id]) =>
+      combineLatest([
+        toLoadState(combineLatest([this.restaurants.getRestaurant(id), this.menuService.getRestaurantMenu(id)])),
+        this.route.queryParamMap,
+      ]),
+    ),
+    map(([state, params]): LoadState<MenuView & { restaurant: Restaurant | null }> => {
       if (state.status !== 'ready') {
         return state;
       }
-      return { status: 'ready', data: buildView(state.data, params.get('category'), params.get('q') ?? '') };
+      const [restaurant, menu] = state.data;
+      return {
+        status: 'ready',
+        data: { ...buildView(menu, params.get('category'), params.get('q') ?? ''), restaurant },
+      };
     }),
   );
 
   constructor(
     private readonly menuService: MenuService,
+    private readonly restaurants: RestaurantService,
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
@@ -75,10 +94,10 @@ export class MenuPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+    combineLatest([this.restaurantId$, this.route.queryParamMap]).pipe(takeUntil(this.destroy$)).subscribe(([id, params]) => {
       const q = params.get('q') ?? '';
       const category = params.get('category');
-      this.menuService.lastMenuQuery = {
+      this.menuService.lastMenuQuery[id] = {
         ...(category ? { category } : {}),
         ...(q ? { q } : {}),
       };

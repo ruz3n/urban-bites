@@ -2,7 +2,9 @@ import { Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { Observable, Subscription, filter } from 'rxjs';
 
+import { AddToCartResult } from './core/models/cart.models';
 import { CartService } from './core/services/cart.service';
+import { RestaurantSwitchService } from './core/services/restaurant-switch.service';
 import { addToCartMessage } from './core/utils/cart-messages';
 
 import { NavLink } from './shared/models';
@@ -11,9 +13,9 @@ import { isRouteAvailable } from './shared/utils/route-availability';
 /** Every navigation destination the app will eventually have. */
 const PRIMARY_NAV: NavLink[] = [
   { label: 'Home', path: '/', exact: true },
-  { label: 'Menu', path: '/menu' },
+  { label: 'Restaurants', path: '/restaurants' },
 ];
-const ORDER_ACTION: NavLink = { label: 'Order now', path: '/menu' };
+const ORDER_ACTION: NavLink = { label: 'Order now', path: '/restaurants' };
 const CART_PATH = '/cart';
 
 @Component({
@@ -42,9 +44,15 @@ export class AppComponent implements OnDestroy {
   private lastPath: string | null = null;
   private readonly navSub: Subscription;
 
-  constructor(router: Router, cart: CartService) {
+  constructor(
+    router: Router,
+    private readonly cart: CartService,
+    private readonly switcher: RestaurantSwitchService,
+  ) {
     this.cartCount$ = cart.count$;
-    this.addedSub = cart.added.subscribe((result) => this.showToast(addToCartMessage(result)));
+    this.addedSub = cart.added.subscribe((result) =>
+      result.conflict ? this.confirmSwitchThenAdd(result) : this.showToast(addToCartMessage(result)),
+    );
 
     const config = router.config;
     this.navLinks = PRIMARY_NAV.filter((link) => isRouteAvailable(config, link.path));
@@ -66,6 +74,18 @@ export class AppComponent implements OnDestroy {
     clearTimeout(this.toastTimer);
     this.toastMessage = message;
     this.toastTimer = setTimeout(() => (this.toastMessage = null), 6000);
+  }
+
+  /**
+   * A dish from another restaurant was refused (e.g. from the Urban Bites homepage while
+   * the cart holds another restaurant's dishes). Ask first; only on "Switch restaurant"
+   * clear the cart, switch, and add the dish.
+   */
+  private async confirmSwitchThenAdd({ item, conflict }: AddToCartResult): Promise<void> {
+    if (conflict && (await this.switcher.confirm(conflict.cartRestaurantId, conflict.itemRestaurantId))) {
+      this.cart.switchRestaurant(conflict.itemRestaurantId);
+      this.cart.add(item, conflict.requested);
+    }
   }
 
   dismissToast(): void {

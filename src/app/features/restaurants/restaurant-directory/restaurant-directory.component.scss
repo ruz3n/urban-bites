@@ -1,0 +1,18 @@
+.directory__header {
+  margin-block-end: var(--ub-space-6);
+}
+
+.directory__lead {
+  margin-block-start: var(--ub-space-2);
+}
+
+.directory__notice {
+  margin-block-start: var(--ub-space-6);
+  color: var(--ub-color-text-muted);
+}
+
+.directory__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

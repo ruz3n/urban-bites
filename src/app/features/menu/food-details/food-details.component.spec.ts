@@ -5,9 +5,11 @@ import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { CART_STORAGE } from '../../../core/services/cart-storage';
 import { CartService } from '../../../core/services/cart.service';
-import { MenuService } from '../../../core/services/menu.service';
+import { MenuService, restaurantMenu } from '../../../core/services/menu.service';
+import { RestaurantService } from '../../../core/services/restaurant.service';
+import { DEFAULT_RESTAURANT_ID as R } from '../../../core/config/restaurants';
 import { SharedModule } from '../../../shared/shared.module';
-import { MENU_FIXTURE } from '../../../testing/menu-fixture';
+import { MENU_FIXTURE, MULTI_MENU_FIXTURE, OTHER_RESTAURANT_ID, RESTAURANT_FIXTURE } from '../../../testing/menu-fixture';
 import { FoodDetailsComponent } from './food-details.component';
 
 describe('FoodDetailsComponent', () => {
@@ -16,25 +18,30 @@ describe('FoodDetailsComponent', () => {
   let fail = false;
 
   const service = {
-    lastMenuQuery: { category: 'cat-a', q: 'alpha' },
-    getMenu: () => of(MENU_FIXTURE),
-    getItem: (id: string) => {
+    lastMenuQuery: { [R]: { category: 'cat-a', q: 'alpha' } },
+    getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MULTI_MENU_FIXTURE),
+    getRestaurantItem: (restaurantId: string, id: string) => {
       if (fail) {
         return throwError(() => new Error('offline'));
       }
-      const item = MENU_FIXTURE.items.find((i) => i.id === id);
-      return of(item ? { item, category: MENU_FIXTURE.categories.find((c) => c.id === item.categoryId) ?? null } : null);
+      const menu = restaurantMenu(MULTI_MENU_FIXTURE, restaurantId);
+      const item = menu.items.find((i) => i.id === id);
+      return of(item ? { item, category: menu.categories.find((c) => c.id === item.categoryId) ?? null } : null);
     },
   };
 
   beforeEach(async () => {
     fail = false;
-    params$ = new BehaviorSubject(convertToParamMap({ itemId: 'a1' }));
+    params$ = new BehaviorSubject(convertToParamMap({ restaurantId: R, itemId: 'a1' }));
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, SharedModule],
       declarations: [FoodDetailsComponent],
       providers: [
         { provide: MenuService, useValue: service },
+        {
+          provide: RestaurantService,
+          useValue: { getRestaurant: (id: string) => of(RESTAURANT_FIXTURE.restaurants.find((r) => r.id === id) ?? null) },
+        },
         { provide: ActivatedRoute, useValue: { paramMap: params$ } },
         { provide: CART_STORAGE, useValue: null },
       ],
@@ -54,16 +61,32 @@ describe('FoodDetailsComponent', () => {
     expect(el().querySelector('img')?.getAttribute('srcset')).toContain('a1-800.webp 800w');
   });
 
-  it('has a back link that restores the last menu filters', () => {
+  it('has a back link to the same restaurant’s menu that restores its last filters', () => {
     fixture.detectChanges();
     const back = el().querySelector<HTMLAnchorElement>('.details__back');
-    expect(back?.getAttribute('href')).toBe('/menu?category=cat-a&q=alpha');
+    expect(back?.getAttribute('href')).toBe(`/restaurants/${R}/menu?category=cat-a&q=alpha`);
+    expect(back?.textContent).toContain('Back to Default Test Restaurant menu');
+    const category = el().querySelector<HTMLAnchorElement>('.details__category');
+    expect(category?.getAttribute('href')).toBe(`/restaurants/${R}/menu?category=cat-a`);
   });
 
-  it('shows a not-found message for an unknown dish', () => {
-    params$.next(convertToParamMap({ itemId: 'missing' }));
+  it('shows a not-found message for an unknown dish, linking to the restaurant’s menu', () => {
+    params$.next(convertToParamMap({ restaurantId: R, itemId: 'missing' }));
     fixture.detectChanges();
     expect(el().querySelector('h1')?.textContent).toContain('Dish not found');
+    expect(el().querySelector('.details__missing a')?.getAttribute('href')).toBe(`/restaurants/${R}/menu`);
+  });
+
+  it('never shows another restaurant’s dish', () => {
+    params$.next(convertToParamMap({ restaurantId: R, itemId: 'o1' }));
+    fixture.detectChanges();
+    expect(el().querySelector('h1')?.textContent).toContain('Dish not found');
+    expect(el().textContent).not.toContain('Omega Dumpling');
+
+    params$.next(convertToParamMap({ restaurantId: OTHER_RESTAURANT_ID, itemId: 'o1' }));
+    fixture.detectChanges();
+    expect(el().querySelector('h1')?.textContent).toContain('Omega Dumpling');
+    expect(el().querySelector('.details__back')?.getAttribute('href')).toBe(`/restaurants/${OTHER_RESTAURANT_ID}/menu`);
   });
 
   it('shows an error with a retry button when loading fails', () => {
@@ -96,7 +119,7 @@ describe('FoodDetailsComponent', () => {
 
     it('never goes past 20 and explains the limit', () => {
       const cart = TestBed.inject(CartService);
-      cart.setQuantity('a1', 19);
+      cart.add(MENU_FIXTURE.items[0], 19);
       fixture.detectChanges();
       expect(increase().getAttribute('aria-disabled')).toBe('true');
       addButton().click();

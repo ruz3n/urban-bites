@@ -24,10 +24,17 @@ export interface OrderLine {
   lineTotal: number;
 }
 
+/** The restaurant as it was when the order was placed; later catalogue changes don't alter it. */
+export interface OrderRestaurant {
+  id: string;
+  name: string;
+}
+
 /** A completed (demo) order: a fixed snapshot, never rebuilt from the menu or cart. */
 export interface PlacedOrder {
-  version: 1;
+  version: 2;
   reference: string;
+  restaurant: OrderRestaurant;
   /** ISO 8601 timestamp. */
   placedAt: string;
   fulfilment: FulfilmentMethod;

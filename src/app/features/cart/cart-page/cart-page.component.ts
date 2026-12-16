@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef } from '@angular/core';
+import { of, switchMap } from 'rxjs';
 
 import { CART_RULES } from '../../../core/config/cart-rules';
 import { CartEntry } from '../../../core/models/cart.models';
 import { CartService } from '../../../core/services/cart.service';
+import { RestaurantService } from '../../../core/services/restaurant.service';
 import { menuImage } from '../../../core/utils/menu-images';
+import { dishLink, restaurantLink } from '../../../core/utils/restaurant-links';
 
 @Component({
   selector: 'app-cart-page',
@@ -16,12 +19,20 @@ export class CartPageComponent {
   readonly view$ = this.cart.view$;
   readonly removedUnavailable$ = this.cart.removedUnavailable$;
   readonly image = menuImage;
+  readonly dishLink = dishLink;
+  readonly restaurantLink = restaurantLink;
+
+  /** The restaurant every dish in the cart comes from. */
+  readonly restaurant$ = this.cart.restaurantId$.pipe(
+    switchMap((id) => (id ? this.restaurants.getRestaurant(id) : of(null))),
+  );
 
   /** Polite announcement for quantity changes and removals. */
   announcement = '';
 
   constructor(
     readonly cart: CartService,
+    private readonly restaurants: RestaurantService,
     private readonly host: ElementRef<HTMLElement>,
     private readonly cdr: ChangeDetectorRef,
   ) {}

@@ -1,0 +1,10 @@
+{
+  "notice": "Fictional sample restaurants created for the Urban Bites demo. They are not real businesses.",
+  "restaurants": [
+    { "id": "saathi-kitchen", "name": "Saathi Kitchen", "description": "Nepali favourites and café classics", "image": "hero", "imageAlt": "A table spread with many dishes, including roast chicken, curries, fried snacks, flatbreads and dumplings with a dipping sauce", "order": 1 },
+    { "id": "momo-mandala", "name": "Momo Mandala", "description": "Steamed, jhol and kothey momo, with simple sides and drinks.", "image": "veg-steam-momo", "imageAlt": "Three folded white dumplings sprinkled with black sesame seeds in a wooden bowl, with chopsticks", "order": 2 },
+    { "id": "ember-and-bun", "name": "Ember & Bun", "description": "Burgers, wraps and grilled skewers with crisp sides.", "image": "urban-chicken-burger", "imageAlt": "A burger with lettuce and tomato in a sesame bun, served with a basket of fries and a pot of ketchup", "order": 3 },
+    { "id": "copper-pot-curry-house", "name": "Copper Pot Curry House", "description": "Thali sets, slow-cooked curries and classic sweets.", "image": "paneer-butter-masala", "imageAlt": "Paneer cubes in an orange, creamy sauce in a small copper pot, with flatbread, rice and lime wedges", "order": 4 },
+    { "id": "chiya-chautari", "name": "Chiya Chautari", "description": "Spiced tea, coffee, lassi and sweets for an easy break.", "image": "masala-chiya", "imageAlt": "Two glasses of milky tea on a dark tray with rusks and whole spices", "order": 5 }
+  ]
+}

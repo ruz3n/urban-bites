@@ -9,6 +9,7 @@ import { FooterComponent } from './components/footer/footer.component';
 import { HeaderComponent } from './components/header/header.component';
 import { OrderSummaryComponent } from './components/order-summary/order-summary.component';
 import { QuantityStepperComponent } from './components/quantity-stepper/quantity-stepper.component';
+import { SwitchRestaurantDialogComponent } from './components/switch-restaurant-dialog/switch-restaurant-dialog.component';
 import { ToastComponent } from './components/toast/toast.component';
 
 const SHARED_COMPONENTS = [
@@ -20,6 +21,7 @@ const SHARED_COMPONENTS = [
   QuantityStepperComponent,
   ToastComponent,
   OrderSummaryComponent,
+  SwitchRestaurantDialogComponent,
 ];
 
 /** Reusable presentation components shared by every Urban Bites screen. */

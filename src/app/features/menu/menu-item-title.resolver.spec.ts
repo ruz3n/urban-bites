@@ -7,17 +7,19 @@ import { MENU_FIXTURE } from '../../testing/menu-fixture';
 import { menuItemTitleResolver } from './menu-item-title.resolver';
 
 describe('menuItemTitleResolver', () => {
-  function resolve(id: string, getItem: MenuService['getItem']): Promise<string> {
-    TestBed.configureTestingModule({ providers: [{ provide: MenuService, useValue: { getItem } }] });
-    const route = { paramMap: convertToParamMap({ itemId: id }) } as ActivatedRouteSnapshot;
+  function resolve(id: string, getRestaurantItem: MenuService['getRestaurantItem']): Promise<string> {
+    TestBed.configureTestingModule({ providers: [{ provide: MenuService, useValue: { getRestaurantItem } }] });
+    const route = { paramMap: convertToParamMap({ restaurantId: 'r1', itemId: id }) } as ActivatedRouteSnapshot;
     return TestBed.runInInjectionContext(() =>
       firstValueFrom(menuItemTitleResolver(route, {} as RouterStateSnapshot) as Observable<string>),
     );
   }
 
-  it('uses the dish name', async () => {
+  it('uses the dish name, looked up within the restaurant in the URL', async () => {
     const item = MENU_FIXTURE.items[0];
-    expect(await resolve('a1', () => of({ item, category: null }))).toBe('Alpha Dumpling | Urban Bites');
+    const lookup = jasmine.createSpy().and.returnValue(of({ item, category: null }));
+    expect(await resolve('a1', lookup)).toBe('Alpha Dumpling | Urban Bites');
+    expect(lookup).toHaveBeenCalledWith('r1', 'a1');
   });
 
   it('falls back for unknown dishes and load errors', async () => {

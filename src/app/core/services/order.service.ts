@@ -6,8 +6,11 @@ import { calculateOrderSummary } from '../utils/order-summary';
 import { ORDER_REFERENCE_PATTERN, generateOrderReference } from '../utils/order-reference';
 import { CART_STORAGE } from './cart-storage';
 import { CartService } from './cart.service';
+import { RestaurantService } from './restaurant.service';
 
-export const ORDERS_STORAGE_KEY = 'urban-bites.orders.v1';
+export const ORDERS_STORAGE_KEY = 'urban-bites.orders.v2';
+/** Pre-restaurant order history; deleted, never migrated (orders without a restaurant can't be shown correctly). */
+export const LEGACY_ORDERS_STORAGE_KEY = 'urban-bites.orders.v1';
 export const MAX_SAVED_ORDERS = 5;
 const MAX_REFERENCE_ATTEMPTS = 10;
 
@@ -17,7 +20,7 @@ export const ORDER_REFERENCE_FACTORY = new InjectionToken<() => string>('ORDER_R
   factory: () => () => generateOrderReference(),
 });
 
-export type OrderPlacementFailure = 'in-progress' | 'empty-cart' | 'storage-unavailable' | 'storage-write' | 'reference';
+export type OrderPlacementFailure = 'in-progress' | 'empty-cart' | 'invalid-cart' | 'storage-unavailable' | 'storage-write' | 'reference';
 
 export class OrderPlacementError extends Error {
   constructor(readonly reason: OrderPlacementFailure) {
@@ -37,7 +40,8 @@ function isOrderLine(v: unknown): v is OrderLine {
 /** Shape check for one stored order; anything damaged is skipped. */
 export function isPlacedOrder(v: unknown): v is PlacedOrder {
   const o = v as PlacedOrder;
-  return !!o && o.version === 1 && isText(o.reference) && ORDER_REFERENCE_PATTERN.test(o.reference) &&
+  return !!o && o.version === 2 && !!o.restaurant && isText(o.restaurant.id) && !!o.restaurant.id &&
+    isText(o.restaurant.name) && isText(o.reference) && ORDER_REFERENCE_PATTERN.test(o.reference) &&
     isText(o.placedAt) && !Number.isNaN(Date.parse(o.placedAt)) &&
     (o.fulfilment === 'delivery' || o.fulfilment === 'pickup') &&
     !!o.customer && isText(o.customer.name) && isText(o.customer.phone) && isText(o.notes) &&
@@ -65,7 +69,15 @@ export class OrderService {
     private readonly cart: CartService,
     @Inject(CART_STORAGE) private readonly storage: Storage | null,
     @Inject(ORDER_REFERENCE_FACTORY) private readonly createReference: () => string,
-  ) {}
+    private readonly restaurants: RestaurantService,
+  ) {
+    // One-time reset of the old history: the app never writes this key again, so later visits are no-ops.
+    try {
+      this.storage?.removeItem(LEGACY_ORDERS_STORAGE_KEY);
+    } catch {
+      // Storage blocked: nothing to reset.
+    }
+  }
 
   get placing(): boolean {
     return this.inFlight;
@@ -114,6 +126,18 @@ export class OrderService {
     if (!view.entries.length) {
       throw new OrderPlacementError('empty-cart');
     }
+    // The restaurant comes from the cart's own state; every dish must belong to it and it must exist.
+    // The view hides lines it can't match, so a line count mismatch means the saved cart is inconsistent.
+    const restaurantId = view.restaurantId;
+    const restaurant = restaurantId ? await firstValueFrom(this.restaurants.getRestaurant(restaurantId)) : null;
+    if (
+      !restaurant ||
+      this.cart.restaurantId !== restaurant.id ||
+      this.cart.lineCount !== view.entries.length ||
+      view.entries.some((entry) => entry.item.restaurantId !== restaurant.id)
+    ) {
+      throw new OrderPlacementError('invalid-cart');
+    }
     if (!this.storage) {
       throw new OrderPlacementError('storage-unavailable');
     }
@@ -122,8 +146,9 @@ export class OrderService {
     const reference = this.uniqueReference(new Set(existing.map((order) => order.reference)));
     const summary = calculateOrderSummary(view.entries, input.fulfilment)!;
     const order: PlacedOrder = deepFreeze({
-      version: 1,
+      version: 2,
       reference,
+      restaurant: { id: restaurant.id, name: restaurant.name },
       placedAt: new Date().toISOString(),
       fulfilment: input.fulfilment,
       customer: this.customerFor(input),

@@ -5,6 +5,10 @@
 
     <dl class="confirmation__facts">
       <div>
+        <dt>Restaurant</dt>
+        <dd>{{ order.restaurant.name }}</dd>
+      </div>
+      <div>
         <dt>Order reference</dt>
         <dd class="confirmation__reference">{{ order.reference }}</dd>
       </div>
@@ -43,7 +47,7 @@
     </div>
 
     <div class="confirmation__actions">
-      <a class="ub-btn ub-btn--primary" routerLink="/menu">Back to menu</a>
+      <a class="ub-btn ub-btn--primary" [routerLink]="restaurantMenuLink(order.restaurant.id)">Back to {{ order.restaurant.name }} menu</a>
       <a class="ub-btn ub-btn--secondary" routerLink="/">Go to home</a>
     </div>
   </ng-container>
@@ -52,7 +56,7 @@
     <h1 class="ub-h1 confirmation__title">Order not found</h1>
     <p>We couldn't find an order with that reference on this device.</p>
     <div class="confirmation__actions">
-      <a class="ub-btn ub-btn--primary" routerLink="/menu">Back to menu</a>
+      <a class="ub-btn ub-btn--primary" routerLink="/restaurants">Back to menu</a>
       <a class="ub-btn ub-btn--secondary" routerLink="/">Go to home</a>
     </div>
   </ng-template>

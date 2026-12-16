@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 
 import { OrderService } from '../../../core/services/order.service';
+import { restaurantMenuLink } from '../../../core/utils/restaurant-links';
 
 export const DEMO_CONFIRMATION_NOTICE =
   'This is a demonstration. No restaurant has received this order and no payment was taken.';
@@ -16,6 +17,7 @@ export const DEMO_CONFIRMATION_NOTICE =
 })
 export class OrderConfirmationComponent {
   readonly notice = DEMO_CONFIRMATION_NOTICE;
+  readonly restaurantMenuLink = restaurantMenuLink;
 
   readonly state$ = this.route.paramMap.pipe(
     map((params) => ({ order: this.orders.getOrder(params.get('reference') ?? '') })),
