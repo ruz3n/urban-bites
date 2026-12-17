@@ -7,6 +7,7 @@ import { RouterTestingHarness, RouterTestingModule } from '@angular/router/testi
 import { APP_ROUTES } from './app-routing.module';
 import { DEFAULT_RESTAURANT_ID } from './core/config/restaurants';
 import { MenuData } from './core/models/menu.models';
+import { OfferData } from './core/models/offer.models';
 import { RestaurantData } from './core/models/restaurant.models';
 import { Location } from '@angular/common';
 import { CART_STORAGE } from './core/services/cart-storage';
@@ -93,7 +94,8 @@ describe('restaurant routing (real routes and data)', () => {
     expect(title()).toBe(`${target.name} | Urban Bites`);
   });
 
-  it('shows only each restaurant’s own categories and featured dishes on its page', async () => {
+  it('shows only each restaurant’s own categories, featured dishes and offers on its page', async () => {
+    const offers = ((await (await fetch('/assets/data/offers.json')).json()) as OfferData).offers.filter((o) => o.active);
     for (const restaurant of data.restaurants) {
       const own = restaurantMenu(all, restaurant.id);
       await open(`/restaurants/${restaurant.id}`, '.home__cat-name');
@@ -103,7 +105,14 @@ describe('restaurant routing (real routes and data)', () => {
       expect(texts('.home__featured app-food-card h3'))
         .withContext(restaurant.id)
         .toEqual(own.items.filter((i) => i.featured).map((i) => i.name));
-      expect(page().textContent).toContain('No combos or deals are available right now.');
+      await until(() => !page().querySelector('app-restaurant-offers [role=status]'), `offers on ${restaurant.id}`);
+      const ownOffers = offers.filter((o) => o.restaurantId === restaurant.id).map((o) => o.id);
+      expect(Array.from(page().querySelectorAll<HTMLElement>('app-restaurant-offers [data-offer]')).map((li) => li.dataset['offer']!).sort())
+        .withContext(restaurant.id)
+        .toEqual([...ownOffers].sort());
+      if (!ownOffers.length) {
+        expect(page().querySelector('app-restaurant-offers')?.textContent).toContain('No combos or deals are available right now.');
+      }
       const links = Array.from(page().querySelectorAll('.home__cat-link, .home__featured a.food-card__link'));
       expect(links.every((a) => a.getAttribute('href')?.startsWith(`/restaurants/${restaurant.id}/menu`)))
         .withContext(restaurant.id)

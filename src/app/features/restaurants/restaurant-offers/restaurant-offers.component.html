@@ -1,0 +1,81 @@
+<section
+  *ngIf="state$ | async as state"
+  class="ub-container offers"
+  aria-labelledby="restaurant-offers-heading"
+  [attr.aria-busy]="state.status === 'loading' ? 'true' : null"
+>
+  <h2 id="restaurant-offers-heading" class="ub-h2">Special Offers</h2>
+
+  <p *ngIf="state.status === 'loading'" class="offers__note" role="status">Loading offers…</p>
+
+  <!-- No offers, or they couldn't be loaded: the page still works, so point to the menu. -->
+  <p *ngIf="state.status === 'error' || (state.status === 'ready' && !state.data.length)" class="offers__note">
+    No combos or deals are available right now.
+    <a [routerLink]="menuLink(currentId)">Browse the full menu</a> to build your own order.
+  </p>
+
+  <div *ngIf="state.status === 'ready' && { quantities: inCart$ | async } as cart" class="offers__groups">
+    <section
+      *ngFor="let group of state.data; trackBy: trackByType"
+      class="offers__group offers__group--{{ group.type }}"
+      [attr.aria-labelledby]="'offers-' + group.type"
+      [attr.data-offer-type]="group.type"
+    >
+      <h3 [id]="'offers-' + group.type" class="offers__heading">{{ group.heading }}</h3>
+      <ul class="offers__list" role="list">
+        <li
+          *ngFor="let card of group.cards; trackBy: trackById"
+          class="offer"
+          [attr.data-offer]="card.offer.id"
+          [class.offer--in-cart]="quantity(cart.quantities, card) > 0"
+        >
+          <img
+            class="offer__image"
+            [src]="image(card.offer.image).src"
+            [alt]="card.offer.imageAlt"
+            width="400"
+            height="300"
+            loading="lazy"
+            decoding="async"
+          />
+          <div class="offer__body">
+            <p class="offer__title">{{ card.offer.title }}</p>
+            <p class="offer__items">
+              <ng-container *ngFor="let part of card.items; let last = last">
+                {{ part.quantity }} × {{ part.item.name }}<ng-container *ngIf="part.free"> ({{ part.free }} free)</ng-container><ng-container *ngIf="!last">, </ng-container>
+              </ng-container>
+            </p>
+            <p class="offer__price">
+              <span class="offer__now">NPR {{ card.price | number: '1.0-0' }}</span>&ngsp;
+              <span class="offer__was">Regular NPR {{ card.regularValue | number: '1.0-0' }}</span>&ngsp;
+              <span class="offer__save">Save NPR {{ card.regularValue - card.price | number: '1.0-0' }}</span>
+            </p>
+            <p *ngIf="card.offer.type === 'combo'" class="offer__condition">Up to {{ card.offer.maxPerOrder }} per order.</p>
+            <p *ngIf="card.offer.type !== 'combo'" class="offer__condition">
+              With at least NPR {{ card.offer.minSpend | number: '1.0-0' }} of other menu items from {{ restaurantName }}. Once per order.
+            </p>
+          </div>
+          <div class="offer__actions">
+            <!-- Stays clickable when in the cart: the cart refuses duplicates and says why in a toast. -->
+            <button
+              *ngIf="card.offer.type === 'combo' || !quantity(cart.quantities, card); else inCartButton"
+              type="button"
+              class="ub-btn ub-btn--primary"
+              [attr.aria-label]="'Add ' + card.offer.title + ' to cart'"
+              (click)="add(card)"
+            >Add</button>
+            <ng-template #inCartButton>
+              <button
+                type="button"
+                class="ub-btn ub-btn--secondary"
+                [attr.aria-label]="card.offer.title + ' is in your cart'"
+                (click)="add(card)"
+              >In cart</button>
+            </ng-template>
+            <span *ngIf="card.offer.type === 'combo' && quantity(cart.quantities, card)" class="offer__in-cart">{{ quantity(cart.quantities, card) }} in cart</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </div>
+</section>

@@ -5,6 +5,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { SharedModule } from '../../shared/shared.module';
 import { RestaurantDirectoryComponent } from './restaurant-directory/restaurant-directory.component';
 import { RestaurantHomeComponent } from './restaurant-home/restaurant-home.component';
+import { RestaurantOffersComponent } from './restaurant-offers/restaurant-offers.component';
 import { confirmRestaurantSwitch, knownRestaurant, restaurantTitle } from './restaurant-routing';
 
 export const RESTAURANT_ROUTES: Routes = [
@@ -21,7 +22,7 @@ export const RESTAURANT_ROUTES: Routes = [
 ];
 
 @NgModule({
-  declarations: [RestaurantDirectoryComponent, RestaurantHomeComponent],
+  declarations: [RestaurantDirectoryComponent, RestaurantHomeComponent, RestaurantOffersComponent],
   imports: [CommonModule, SharedModule, RouterModule.forChild(RESTAURANT_ROUTES)],
 })
 export class RestaurantsModule {}

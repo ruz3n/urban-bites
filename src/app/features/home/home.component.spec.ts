@@ -42,11 +42,13 @@ describe('HomeComponent', () => {
     expect(promo.compareDocumentPosition(el.querySelector('.home__browse')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(Array.from(el.querySelectorAll('section:not(.promo) h2')).map((h) => h.textContent?.trim())).toEqual([
       'Browse by category',
-      'Special Offers',
+      'Combo Deals',
+      'Buy 1 Get 1 Free',
+      'NPR 1 Deals',
       'Featured dishes',
     ]);
     expect(el.textContent).not.toContain('Explore the menu');
-    expect(el.querySelectorAll('app-food-card').length).toBe(1);
+    expect(el.querySelectorAll('.home__featured app-food-card').length).toBe(1);
   });
 
   it('links each category, pictured by its featured or first dish, to its platform-wide category page', async () => {
@@ -160,7 +162,7 @@ describe('HomeComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('.promo__slide').length).toBe(3);
     expect(el.querySelectorAll('.cats__link').length).toBeGreaterThan(0);
-    expect(el.querySelectorAll('app-food-card').length).toBe(1);
+    expect(el.querySelectorAll('.home__featured app-food-card').length).toBe(1);
     expect(el.querySelector('.offers__note')?.textContent).toContain("Special offers couldn't be loaded");
     expect(el.querySelector('[role=alert]')).toBeNull();
   });

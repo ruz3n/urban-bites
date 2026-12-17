@@ -1,0 +1,121 @@
+@use '../../../../styles/mixins' as m;
+
+// Sits right after the restaurant hero, before the regular menu content.
+.offers {
+  padding-top: var(--ub-space-7);
+}
+
+.offers__note {
+  margin: var(--ub-space-3) 0 0;
+  color: var(--ub-color-text-muted);
+}
+
+// Offer types side by side on wider screens; a type the restaurant lacks takes no space.
+.offers__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--ub-space-4) var(--ub-space-5);
+  margin-top: var(--ub-space-4);
+}
+
+.offers__group {
+  --offer-accent: var(--ub-color-accent-strong);
+
+  padding: var(--ub-space-3) var(--ub-space-4) var(--ub-space-4);
+  border: 1px solid var(--ub-color-border);
+  border-top: 4px solid var(--offer-accent);
+  border-radius: var(--ub-radius-lg);
+  background-color: var(--ub-color-surface);
+
+  &--bogo {
+    --offer-accent: var(--ub-color-sage-strong);
+  }
+
+  &--npr-one {
+    --offer-accent: var(--ub-color-text);
+  }
+}
+
+.offers__heading {
+  margin: 0;
+  color: var(--offer-accent);
+  font-size: var(--ub-font-size-body-lg);
+}
+
+.offers__list {
+  display: grid;
+  gap: var(--ub-space-3);
+  margin: var(--ub-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Compact row: thumbnail, details, Add.
+.offer {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--ub-space-2) var(--ub-space-3);
+  align-items: start;
+
+  & + & {
+    padding-top: var(--ub-space-3);
+    border-top: 1px solid var(--ub-color-border);
+  }
+
+  @include m.up('sm') {
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+  }
+}
+
+.offer__image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--ub-radius-md);
+  object-fit: cover;
+  background-color: var(--ub-color-surface-muted);
+}
+
+.offer__body p {
+  margin: 0;
+}
+
+.offer__title,
+.offer__now {
+  font-weight: var(--ub-font-weight-semibold);
+}
+
+.offer__items,
+.offer__was,
+.offer__condition {
+  color: var(--ub-color-text-muted);
+  font-size: var(--ub-font-size-small);
+}
+
+.offer__body .offer__price {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ub-space-3);
+  align-items: baseline;
+  margin-block: var(--ub-space-1);
+}
+
+.offer__save,
+.offer__in-cart {
+  color: var(--ub-color-sage-strong);
+  font-size: var(--ub-font-size-small);
+  font-weight: var(--ub-font-weight-semibold);
+}
+
+// Under the details on phones, beside them from 'sm' up.
+.offer__actions {
+  display: flex;
+  grid-column: 2;
+  gap: var(--ub-space-2);
+  align-items: center;
+
+  @include m.up('sm') {
+    flex-direction: column;
+    grid-column: 3;
+  }
+}

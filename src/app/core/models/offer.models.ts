@@ -58,6 +58,13 @@ export interface NprOneOffer extends OfferBase {
 
 export type Offer = ComboOffer | BogoOffer | NprOneOffer;
 
+/** Offer types in display order, with their section headings (homepage and restaurant pages). */
+export const OFFER_TYPES: readonly { type: Offer['type']; heading: string }[] = [
+  { type: 'combo', heading: 'Combo Deals' },
+  { type: 'bogo', heading: 'Buy 1 Get 1 Free' },
+  { type: 'npr-one', heading: 'NPR 1 Deals' },
+];
+
 export interface OfferData {
   /** States that the offers are demo data. */
   notice: string;

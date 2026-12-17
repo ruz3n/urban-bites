@@ -1,137 +1,52 @@
-@use '../../../../styles/mixins' as m;
-
-// Same spacing as the other homepage bands; nothing is rendered when there are no offers.
+// Same spacing as the other homepage bands.
 .offers {
   padding-top: var(--ub-space-7);
 }
 
-// Like .ub-grid, but empty tracks collapse so the three offers share the row evenly on desktop.
-.offers__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: var(--ub-space-5);
-  margin: var(--ub-space-5) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
 .offers__note {
-  margin: var(--ub-space-3) 0 0;
+  margin: 0;
   color: var(--ub-color-text-muted);
 }
 
-.offer {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+// One offer type under another, each with its own row of restaurants.
+.offers__sections {
+  display: grid;
+  // minmax(0, …) stops a long row from widening the column (and the page) instead of scrolling.
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ub-space-6);
 }
 
-.offer__image {
-  width: 100%;
-  height: auto;
-  // A shorter picture on phones keeps the three stacked cards from pushing the page down.
-  aspect-ratio: 5 / 2;
-
-  @include m.up('md') {
-    aspect-ratio: 16 / 9;
-  }
-  object-fit: cover;
-  background-color: var(--ub-color-surface-muted);
-}
-
-.offer__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--ub-space-2);
-  padding: var(--ub-space-4);
-
-  p {
-    margin: 0;
-  }
-}
-
-.offer__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ub-space-2);
-  align-items: center;
-  font-size: var(--ub-font-size-small);
-}
-
-.offer__type {
-  padding: 0 var(--ub-space-2);
-  border-radius: var(--ub-radius-round);
-  background-color: var(--ub-color-accent-strong);
-  color: var(--ub-color-on-accent);
-  font-weight: var(--ub-font-weight-semibold);
+.offers__section {
+  --offer-accent: var(--ub-color-accent-strong);
 
   &--bogo {
-    background-color: var(--ub-color-sage-strong);
+    --offer-accent: var(--ub-color-sage-strong);
   }
 
   &--npr-one {
-    background-color: var(--ub-color-text);
+    --offer-accent: var(--ub-color-text);
   }
 }
 
-.offer__restaurant,
-.offer__description,
-.offer__was,
-.offer__minimum {
-  color: var(--ub-color-text-muted);
+// A coloured rule tells the three offer types apart at a glance.
+.offers__heading {
+  padding-top: var(--ub-space-3);
+  border-top: 4px solid var(--offer-accent);
 }
 
-.offer__title {
-  margin: 0;
-  font-size: var(--ub-font-size-h3);
-}
-
-.offer__description,
-.offer__items,
-.offer__minimum {
-  font-size: var(--ub-font-size-small);
-}
-
-.offer__items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--ub-space-3);
-  margin: 0;
-  padding: 0;
+// Restaurants side by side at a fixed card width; a row that doesn't fit scrolls inside itself, never the page.
+.offers__list {
+  display: grid;
+  grid-auto-columns: min(280px, 85%);
+  grid-auto-flow: column;
+  gap: var(--ub-space-5);
+  margin: var(--ub-space-4) 0 0;
+  padding: 0 0 var(--ub-space-2);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
   list-style: none;
-}
 
-.offer__price {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--ub-space-3);
-  align-items: baseline;
-}
-
-.offer__now {
-  font-size: var(--ub-font-size-body-lg);
-  font-weight: var(--ub-font-weight-semibold);
-}
-
-.offer__save {
-  color: var(--ub-color-sage-strong);
-  font-weight: var(--ub-font-weight-semibold);
-}
-
-.offer__actions {
-  display: flex;
-  gap: var(--ub-space-3);
-  align-items: center;
-  margin-top: auto;
-}
-
-.offer__in-cart {
-  color: var(--ub-color-sage-strong);
-  font-size: var(--ub-font-size-small);
-  font-weight: var(--ub-font-weight-semibold);
-}
-
-.offer--in-cart {
-  border-color: var(--ub-color-sage-strong);
+  > li {
+    scroll-snap-align: start;
+  }
 }

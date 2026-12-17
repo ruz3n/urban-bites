@@ -29,6 +29,8 @@
       </div>
     </section>
 
+    <app-restaurant-offers [restaurantId]="data.restaurant.id" [restaurantName]="data.restaurant.name"></app-restaurant-offers>
+
     <section class="ub-container home__band home__browse" aria-labelledby="browse-heading">
       <h2 id="browse-heading" class="ub-h2">Browse by category</h2>
       <ul class="home__cats" role="list">
@@ -53,32 +55,6 @@
           </a>
         </li>
       </ul>
-    </section>
-
-    <section class="ub-container home__band home__combos" aria-labelledby="combos-heading">
-      <h2 id="combos-heading" class="ub-h2">Combos &amp; deals</h2>
-      <ng-container *ngIf="{ list: offers$ | async } as deals">
-        <ul *ngIf="deals.list?.length; else noDeals" class="home__deals" role="list">
-          <li *ngFor="let offer of deals.list" class="home__deal" [attr.data-offer]="offer.id">
-            <div>
-              <p class="home__deal-title">{{ offer.title }}</p>
-              <p class="home__empty">{{ offer.description }}</p>
-            </div>
-            <button
-              type="button"
-              class="ub-btn ub-btn--secondary"
-              [attr.aria-label]="'Add ' + offer.title + ' to cart'"
-              (click)="addOffer(offer)"
-            >Add</button>
-          </li>
-        </ul>
-      </ng-container>
-      <ng-template #noDeals>
-        <p class="home__empty">
-          No combos or deals are available right now.
-          <a [routerLink]="menuLink(data.restaurant.id)">Browse the full menu</a> to build your own order.
-        </p>
-      </ng-template>
     </section>
 
     <section class="ub-container ub-section home__featured" aria-labelledby="featured-heading">

@@ -7,9 +7,9 @@ Urban Bites is a mobile-first restaurant ordering Progressive Web App (PWA) buil
 ## Features
 
 - **Sample restaurants** – five fictional restaurants: Saathi Kitchen (38 dishes), Momo Mandala (36), Ember & Bun (36), Copper Pot Curry House (36) and Chiya Chautari (31), for 177 dishes in 56 restaurant categories.
-- **Home** – a promotional carousel linking to restaurant menus, "Browse by category", **Special Offers** and featured dishes.
+- **Home** – a promotional carousel linking to restaurant menus, "Browse by category", offer sections (**Combo Deals**, **Buy 1 Get 1 Free**, **NPR 1 Deals**) listing the restaurants that have each kind of offer, and featured dishes.
 - **Browse by category** – `/categories/:categoryId` lists matching dishes from every restaurant, each labelled with and linked to its own restaurant.
-- **Special offers** – three sample offers, shown on the homepage and on their restaurant's page, each added to the cart in one click:
+- **Special offers** – 26 sample offers across all five restaurants (combo deals, buy 1 get 1 free and NPR 1 deals). The homepage promotes the restaurants by offer type; each restaurant's page shows its own offers right below its header, grouped by type, each added to the cart in one click. The three original offers are:
   - **Momo & Burger Combo** (Saathi Kitchen) – Chicken Steam Momo, Urban Chicken Burger and Fresh Lime Soda for NPR 499, up to 20 per order.
   - **Buy 1 Get 1 Free: Classic Chicken Burger** (Ember & Bun) – two burgers for the price of one, once per order, with at least NPR 600 of other dishes.
   - **Fresh Lime Soda for NPR 1** (Saathi Kitchen) – once per order, with at least NPR 500 of other dishes.
@@ -64,7 +64,7 @@ src/
 │   │   └── utils/       Cart pricing engine, order snapshots, dish counts, search,
 │   │                    validators, order references, load state, restaurant links
 │   ├── features/        Lazy-loaded pages
-│   │   ├── home/        Homepage, promotional carousel, category carousel, Special Offers
+│   │   ├── home/        Homepage, promotional carousel, category carousel, offer sections
 │   │   ├── categories/  Platform-wide category results
 │   │   ├── restaurants/ Restaurant directory, restaurant pages and route guards
 │   │   ├── menu/        Menu list and dish details

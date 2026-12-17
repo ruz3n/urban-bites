@@ -1,30 +1,29 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { catchError, combineLatest, map, of } from 'rxjs';
+import { combineLatest, map } from 'rxjs';
 
-import { MenuItem } from '../../../core/models/menu.models';
-import { Offer } from '../../../core/models/offer.models';
+import { OFFER_TYPES, Offer } from '../../../core/models/offer.models';
 import { Restaurant } from '../../../core/models/restaurant.models';
-import { CartService } from '../../../core/services/cart.service';
-import { MenuService } from '../../../core/services/menu.service';
 import { OfferService } from '../../../core/services/offer.service';
 import { RestaurantService } from '../../../core/services/restaurant.service';
-import { PricedOfferItem, priceCart } from '../../../core/utils/cart-pricing';
 import { toLoadState } from '../../../core/utils/load-state';
 import { menuImage } from '../../../core/utils/menu-images';
+import { restaurantLink } from '../../../core/utils/restaurant-links';
 
-export interface OfferCard {
-  offer: Offer;
-  restaurant: string;
-  items: PricedOfferItem[];
-  regularValue: number;
-  price: number;
+export interface OfferRestaurant {
+  restaurant: Restaurant;
+  /** This restaurant's active offers of the section's type, in display order. */
+  offers: Offer[];
 }
 
-const TYPE_LABELS: Record<Offer['type'], string> = { combo: 'Combo', bogo: 'Buy 1 Get 1 Free', 'npr-one': 'NPR 1 deal' };
+export interface OfferSection {
+  type: Offer['type'];
+  heading: string;
+  restaurants: OfferRestaurant[];
+}
 
 /**
- * The homepage offer catalogue: every active offer, with its contents and prices worked out by the
- * pricing engine for one redemption. Whether it applies to a real cart is still up to the cart and pricing.
+ * Homepage offer promotion: for each offer type, the restaurants with at least one active offer of
+ * that type, each once, linking to the restaurant page where the offers themselves are shown.
  */
 @Component({
   selector: 'app-special-offers',
@@ -34,59 +33,42 @@ const TYPE_LABELS: Record<Offer['type'], string> = { combo: 'Combo', bogo: 'Buy 
 })
 export class SpecialOffersComponent {
   readonly image = menuImage;
-  readonly typeLabels = TYPE_LABELS;
+  readonly restaurantLink = restaurantLink;
   readonly cardSizes = '(min-width: 1024px) 380px, (min-width: 600px) 50vw, 100vw';
 
   readonly state$ = toLoadState(
-    combineLatest([this.offers.getOffers(), this.menus.getAllMenus(), this.restaurants.getRestaurants()]).pipe(
-      map(([offers, menu, restaurants]) =>
-        offers.flatMap((offer) => {
-          const card = toCard(offer, menu.items, restaurants);
-          return card ? [card] : [];
-        }),
-      ),
+    combineLatest([this.offers.getOffers(), this.restaurants.getRestaurants()]).pipe(
+      map(([offers, restaurants]) => offerSections(offers, restaurants)),
     ),
-  );
-
-  /** How many of each offer the cart holds, read from the cart itself (empty if it can't be priced). */
-  readonly inCart$ = this.cart.view$.pipe(
-    map((view) => new Map(view.offers.map((entry) => [entry.offer.id, entry.quantity]))),
-    catchError(() => of(new Map<string, number>())),
   );
 
   constructor(
     private readonly offers: OfferService,
-    private readonly menus: MenuService,
     private readonly restaurants: RestaurantService,
-    private readonly cart: CartService,
   ) {}
 
-  /** Adding, limits, other-restaurant refusals and the switch prompt are handled by the cart and the app shell. */
-  add(card: OfferCard): void {
-    this.cart.addOffer(card.offer);
+  summary({ offers }: OfferRestaurant): string {
+    return offers.map((o) => o.title).join(' · ');
   }
 
-  quantity(quantities: Map<string, number> | null, card: OfferCard): number {
-    return quantities?.get(card.offer.id) ?? 0;
+  trackByType(_: number, section: OfferSection): string {
+    return section.type;
   }
 
-  trackById(_: number, card: OfferCard): string {
-    return card.offer.id;
+  trackByRestaurant(_: number, entry: OfferRestaurant): string {
+    return entry.restaurant.id;
   }
 }
 
-/** One redemption priced on its own; null if the pricing can't price it (e.g. a dish left the menu). */
-function toCard(offer: Offer, menuItems: MenuItem[], restaurants: Restaurant[]): OfferCard | null {
-  const restaurant = restaurants.find((r) => r.id === offer.restaurantId);
-  const [priced] = priceCart({
-    restaurantId: offer.restaurantId,
-    lines: [],
-    offerLines: [{ offerId: offer.id, quantity: 1 }],
-    menuItems,
-    offers: [offer],
-    fulfilment: 'pickup',
-  }).offers;
-  return restaurant && priced
-    ? { offer, restaurant: restaurant.name, items: priced.items, regularValue: priced.regularValue, price: priced.offerPrice }
-    : null;
+/** Groups active offers by type, then by restaurant (in directory order); a type with no restaurants is dropped. */
+export function offerSections(offers: Offer[], restaurants: Restaurant[]): OfferSection[] {
+  const ordered = [...restaurants].sort((a, b) => a.order - b.order);
+  return OFFER_TYPES.map(({ type, heading }) => ({
+    type,
+    heading,
+    restaurants: ordered.flatMap((restaurant) => {
+      const own = offers.filter((o) => o.type === type && o.restaurantId === restaurant.id);
+      return own.length ? [{ restaurant, offers: own }] : [];
+    }),
+  })).filter((section) => section.restaurants.length);
 }

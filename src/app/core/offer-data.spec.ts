@@ -33,13 +33,15 @@ describe('offers.json content', () => {
     restaurants = await load<RestaurantData>('/assets/data/restaurants.json');
   });
 
-  it('loads, and holds exactly the three approved offers, all active and well formed', () => {
-    expect(offers.map((o) => [o.id, o.type, o.restaurantId, o.active])).toEqual([
-      ['sk-momo-burger-combo', 'combo', 'saathi-kitchen', true],
-      ['eb-classic-chicken-burger-bogo', 'bogo', 'ember-and-bun', true],
-      ['sk-fresh-lime-soda-npr-one', 'npr-one', 'saathi-kitchen', true],
+  it('starts with the three approved offers, unchanged, and every offer is active and well formed', () => {
+    expect(offers.slice(0, 3).map((o) => [o.id, o.type, o.restaurantId, o.active, o.order])).toEqual([
+      ['sk-momo-burger-combo', 'combo', 'saathi-kitchen', true, 1],
+      ['eb-classic-chicken-burger-bogo', 'bogo', 'ember-and-bun', true, 2],
+      ['sk-fresh-lime-soda-npr-one', 'npr-one', 'saathi-kitchen', true, 3],
     ]);
+    expect(offers.length).toBe(26);
     for (const offer of offers) {
+      expect(offer.active).withContext(offer.id).toBeTrue();
       expect(isOffer(offer)).withContext(offer.id).toBeTrue();
     }
   });
@@ -65,6 +67,36 @@ describe('offers.json content', () => {
     }
   });
 
+  it('covers every restaurant: Saathi Kitchen with 3+ combos, 2+ BOGO and 3+ NPR 1 deals, the others with 2+ types of 2+ offers', () => {
+    const count = (r: string, t: Offer['type']) => offers.filter((o) => o.restaurantId === r && o.type === t).length;
+    expect(count('saathi-kitchen', 'combo')).toBeGreaterThanOrEqual(3);
+    expect(count('saathi-kitchen', 'bogo')).toBeGreaterThanOrEqual(2);
+    expect(count('saathi-kitchen', 'npr-one')).toBeGreaterThanOrEqual(3);
+    for (const r of restaurants.restaurants.filter((x) => x.id !== 'saathi-kitchen')) {
+      const types = (['combo', 'bogo', 'npr-one'] as const).filter((t) => count(r.id, t) > 0);
+      expect(types.length).withContext(r.id).toBeGreaterThanOrEqual(2);
+      types.forEach((t) => expect(count(r.id, t)).withContext(`${r.id} ${t}`).toBeGreaterThanOrEqual(2));
+    }
+    for (const t of ['combo', 'bogo', 'npr-one'] as const) {
+      expect(new Set(offers.filter((o) => o.type === t).map((o) => o.restaurantId)).size).withContext(t).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('prices every combo below the sum of its dishes, with sensible minimums for the single-use offers', () => {
+    for (const offer of offers) {
+      if (offer.type === 'combo') {
+        const regular = offer.items.reduce((sum, i) => sum + dish(i.itemId)!.price * i.quantity, 0);
+        expect(offer.items.length).withContext(offer.id).toBeGreaterThanOrEqual(2);
+        expect(offer.price).withContext(offer.id).toBeLessThan(regular);
+        expect(offer.maxPerOrder).withContext(offer.id).toBe(20);
+      } else {
+        expect(offer.maxPerOrder).withContext(offer.id).toBe(1);
+        expect(offer.minSpend).withContext(offer.id).toBeGreaterThanOrEqual(300);
+        expect(offer.minSpend).withContext(offer.id).toBeLessThanOrEqual(1000);
+      }
+    }
+  });
+
   it('refers to the approved dishes by id', () => {
     const [combo, bogo, nprOne] = offers;
     expect(itemIds(combo)).toEqual(['chicken-steam-momo', 'urban-chicken-burger', 'fresh-lime-soda']);
@@ -76,7 +108,7 @@ describe('offers.json content', () => {
   });
 
   it('prices the combo at NPR 499 with one of each dish, below their normal combined price', () => {
-    const combo = offers.find((o): o is ComboOffer => o.type === 'combo')!;
+    const combo = offers[0] as ComboOffer;
     expect(combo.price).toBe(499);
     expect(combo.items.map((i) => i.quantity)).toEqual([1, 1, 1]);
     expect(new Set(combo.items.map((i) => i.itemId)).size).withContext('no repeated dishes').toBe(combo.items.length);
@@ -86,7 +118,7 @@ describe('offers.json content', () => {
   });
 
   it('sets the approved minimum spends, NPR 1 price and per-order limits', () => {
-    const byType = Object.fromEntries(offers.map((o) => [o.type, o]));
+    const byType = Object.fromEntries(offers.slice(0, 3).map((o) => [o.type, o]));
     expect(byType['bogo']).toEqual(jasmine.objectContaining({ minSpend: 600, maxPerOrder: 1 }));
     expect(byType['npr-one']).toEqual(jasmine.objectContaining({ minSpend: 500, price: 1, maxPerOrder: 1 }));
     expect(byType['combo']).toEqual(jasmine.objectContaining({ maxPerOrder: CART_RULES.maxQuantityPerItem }));
