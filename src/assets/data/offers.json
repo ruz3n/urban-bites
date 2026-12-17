@@ -1,0 +1,8 @@
+{
+  "notice": "Sample offers created for the Urban Bites demo.",
+  "offers": [
+    { "id": "sk-momo-burger-combo", "restaurantId": "saathi-kitchen", "type": "combo", "title": "Momo & Burger Combo", "description": "Chicken Steam Momo, Urban Chicken Burger and Fresh Lime Soda together for NPR 499.", "image": "urban-chicken-burger", "imageAlt": "A burger with lettuce and tomato in a sesame bun, served with a basket of fries and a pot of ketchup", "order": 1, "active": true, "price": 499, "items": [{ "itemId": "chicken-steam-momo", "quantity": 1 }, { "itemId": "urban-chicken-burger", "quantity": 1 }, { "itemId": "fresh-lime-soda", "quantity": 1 }], "maxPerOrder": 20 },
+    { "id": "eb-classic-chicken-burger-bogo", "restaurantId": "ember-and-bun", "type": "bogo", "title": "Buy 1 Get 1 Free: Classic Chicken Burger", "description": "Get a second Classic Chicken Burger free when you order NPR 600 of other food from Ember & Bun.", "image": "urban-chicken-burger", "imageAlt": "A burger with lettuce and tomato in a sesame bun, served with a basket of fries and a pot of ketchup", "order": 2, "active": true, "itemId": "eb-classic-chicken-burger", "minSpend": 600, "maxPerOrder": 1 },
+    { "id": "sk-fresh-lime-soda-npr-one", "restaurantId": "saathi-kitchen", "type": "npr-one", "title": "Fresh Lime Soda for NPR 1", "description": "Add a Fresh Lime Soda for NPR 1 when you order NPR 500 of other food from Saathi Kitchen.", "image": "fresh-lime-soda", "imageAlt": "A glass of sparkling drink with lime slices, surrounded by limes and leaves", "order": 3, "active": true, "itemId": "fresh-lime-soda", "price": 1, "minSpend": 500, "maxPerOrder": 1 }
+  ]
+}

@@ -156,3 +156,58 @@
 .cart-page__checkout {
   margin-top: var(--ub-space-5);
 }
+
+// Offers: status badge, included dishes, hold explanation, offers to add and the offer breakdown.
+.offer__status {
+  margin: 0 0 var(--ub-space-1);
+  color: var(--ub-color-sage-strong);
+  font-size: var(--ub-font-size-small);
+  font-weight: var(--ub-font-weight-semibold);
+}
+
+.offer__status--held {
+  color: var(--ub-color-accent-strong);
+}
+
+.offer__items {
+  margin: var(--ub-space-1) 0 0;
+  padding-left: var(--ub-space-5);
+}
+
+.offer__hold,
+.cart-page__blocked {
+  margin: var(--ub-space-2) 0 0;
+  font-size: var(--ub-font-size-small);
+}
+
+.add-offers {
+  margin-top: var(--ub-space-6);
+}
+
+.add-offers__list {
+  margin: var(--ub-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.add-offers__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ub-space-4);
+  padding-block: var(--ub-space-3);
+  border-bottom: 1px solid var(--ub-color-border);
+}
+
+.offer-totals {
+  margin: 0 0 var(--ub-space-4);
+
+  div {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  dd {
+    margin: 0;
+  }
+}

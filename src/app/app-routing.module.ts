@@ -6,7 +6,7 @@ import { legacyDishRedirect, legacyMenuRedirect } from './features/restaurants/r
 
 /**
  * Page titles live on each feature's child routes (HOME_ROUTES, RESTAURANT_ROUTES,
- * MENU_ROUTES, NOT_FOUND_ROUTES), so every page sets its own title.
+ * CATEGORY_ROUTES, MENU_ROUTES, NOT_FOUND_ROUTES), so every page sets its own title.
  */
 export const APP_ROUTES: Routes = [
   {
@@ -17,6 +17,10 @@ export const APP_ROUTES: Routes = [
   {
     path: 'restaurants',
     loadChildren: () => import('./features/restaurants/restaurants.module').then((m) => m.RestaurantsModule),
+  },
+  {
+    path: 'categories',
+    loadChildren: () => import('./features/categories/categories.module').then((m) => m.CategoriesModule),
   },
   {
     // Old single-restaurant links: redirected to the restaurant-specific pages.

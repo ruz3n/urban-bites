@@ -40,22 +40,25 @@ describe('menu.json and restaurants.json content', () => {
   });
 
   describe('the original menu (default restaurant)', () => {
-    it('has 6 categories in order 1-6 and 24 items, 4 per category', () => {
-      expect(menu.categories.length).toBe(6);
-      expect(menu.categories.map((c) => c.order).sort()).toEqual([1, 2, 3, 4, 5, 6]);
-      expect(menu.items.length).toBe(24);
-      for (const category of menu.categories) {
+    // Its original 6 categories and 24 dishes come first and are unchanged; the copied catalogue follows them.
+    const originals = () => menu.items.filter((i) => !i.id.includes('--'));
+
+    it('keeps its 6 original categories first, in order 1-6, with 4 original dishes each', () => {
+      expect(menu.categories.slice(0, 6).map((c) => c.id)).toEqual(['momo', 'small-plates', 'mains', 'burgers-wraps', 'desserts', 'drinks']);
+      expect(menu.categories.slice(0, 6).map((c) => c.order)).toEqual([1, 2, 3, 4, 5, 6]);
+      for (const category of menu.categories.slice(0, 6)) {
         expect(menu.items.filter((i) => i.categoryId === category.id).length).withContext(category.id).toBe(4);
       }
     });
 
     it('keeps the original 24 dishes, in order, with unchanged prices', () => {
-      expect(menu.items.map((i) => i.id)).toEqual(ORIGINAL_ITEM_IDS);
-      expect(menu.items.reduce((sum, i) => sum + i.price, 0)).toBe(8690);
+      expect(originals().map((i) => i.id)).toEqual(ORIGINAL_ITEM_IDS);
+      expect(menu.items.slice(0, 24).map((i) => i.id)).toEqual(ORIGINAL_ITEM_IDS);
+      expect(originals().reduce((sum, i) => sum + i.price, 0)).toBe(8690);
     });
 
-    it('has exactly the four approved featured dishes', () => {
-      expect(menu.items.filter((i) => i.featured).map((i) => i.id)).toEqual([
+    it('has exactly the four approved featured dishes among its original 24', () => {
+      expect(originals().filter((i) => i.featured).map((i) => i.id)).toEqual([
         'chicken-steam-momo',
         'chicken-thakali-set',
         'urban-chicken-burger',
@@ -102,6 +105,80 @@ describe('menu.json and restaurants.json content', () => {
     it('has the cover image in both widths', async () => {
       for (const r of data.restaurants) {
         expect(await imageExists(r.image)).withContext(r.image).toBeTrue();
+      }
+    });
+  });
+
+  describe('the shared demo catalogue', () => {
+    const SUFFIX: Record<string, string> = {
+      'saathi-kitchen': 'sk',
+      'momo-mandala': 'mm',
+      'ember-and-bun': 'eb',
+      'copper-pot-curry-house': 'cp',
+      'chiya-chautari': 'cc',
+    };
+    const originals = () => all.items.filter((i) => !i.id.includes('--'));
+    const originalCategories = () => all.categories.filter((c) => !c.id.includes('--'));
+    /** A dish's content, including its category's text, without ids or restaurant. */
+    const content = (item: MenuData['items'][number]) => {
+      const { id, restaurantId, categoryId, ...rest } = item;
+      const { name, description } = all.categories.find((c) => c.id === categoryId)!;
+      return JSON.stringify({ ...rest, category: { name, description } });
+    };
+
+    // Each restaurant has its own dishes plus copies of whole categories from the others that suit it.
+    const DISHES: Record<string, number> = {
+      'saathi-kitchen': 38,
+      'momo-mandala': 36,
+      'ember-and-bun': 36,
+      'copper-pot-curry-house': 36,
+      'chiya-chautari': 31,
+    };
+
+    it('has 177 dish records, split across the five restaurants as planned', () => {
+      expect(all.items.length).toBe(177);
+      expect(originals().length).toBe(56);
+      expect(data.restaurants.map((r) => r.id).sort()).toEqual(Object.keys(SUFFIX).sort());
+      for (const r of data.restaurants) {
+        expect(all.items.filter((i) => i.restaurantId === r.id).length).withContext(r.id).toBe(DISHES[r.id]);
+      }
+    });
+
+    it('keeps every restaurant’s own original categories first, unchanged, with all their dishes', () => {
+      for (const r of data.restaurants) {
+        const own = restaurantMenu(all, r.id);
+        const originalOwn = originalCategories().filter((c) => c.restaurantId === r.id).sort((a, b) => a.order - b.order);
+        expect(own.categories.slice(0, originalOwn.length)).withContext(r.id).toEqual(originalOwn);
+        const ownDishes = originals().filter((i) => i.restaurantId === r.id);
+        expect(ownDishes.every((d) => own.items.some((i) => i.id === d.id))).withContext(r.id).toBeTrue();
+      }
+    });
+
+    it('copies whole categories only, never two categories with the same name in one restaurant', () => {
+      for (const r of data.restaurants) {
+        const own = restaurantMenu(all, r.id);
+        const names = own.categories.map((c) => c.name);
+        expect(new Set(names).size).withContext(`${r.id}: ${names}`).toBe(names.length);
+        for (const category of own.categories.filter((c) => c.id.includes('--'))) {
+          const sourceId = category.id.split('--')[0];
+          const source = originalCategories().find((c) => c.id === sourceId)!;
+          expect(`${category.name}|${category.description}`).withContext(category.id).toBe(`${source.name}|${source.description}`);
+          const copied = own.items.filter((i) => i.categoryId === category.id).map(content).sort();
+          expect(copied).withContext(category.id).toEqual(originals().filter((i) => i.categoryId === sourceId).map(content).sort());
+        }
+      }
+    });
+
+    it('copies are separate records: the original id plus the restaurant’s suffix, and the originals are unchanged', () => {
+      const byId = new Map(originals().map((i) => [i.id, i]));
+      for (const copy of all.items.filter((i) => i.id.includes('--'))) {
+        const [sourceId, suffix] = copy.id.split('--');
+        const source = byId.get(sourceId);
+        expect(source).withContext(copy.id).toBeDefined();
+        expect(suffix).withContext(copy.id).toBe(SUFFIX[copy.restaurantId]);
+        expect(source!.restaurantId).withContext(copy.id).not.toBe(copy.restaurantId);
+        expect(copy.categoryId).withContext(copy.id).toBe(`${source!.categoryId}--${suffix}`);
+        expect(content(copy)).withContext(copy.id).toBe(content(source!));
       }
     });
   });

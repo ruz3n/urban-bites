@@ -1,0 +1,70 @@
+<section
+  class="promo"
+  aria-roledescription="carousel"
+  aria-label="Offers"
+  (mouseenter)="hovered = true"
+  (mouseleave)="hovered = false"
+  (focusin)="focused = true"
+  (focusout)="onFocusOut($event)"
+>
+  <div class="promo__slides" [attr.aria-live]="rotating ? 'off' : 'polite'">
+    <div
+      *ngFor="let slide of slides; let i = index"
+      class="promo__slide"
+      [class.promo__slide--active]="i === active"
+      role="group"
+      aria-roledescription="slide"
+      [attr.aria-label]="i + 1 + ' of ' + slides.length"
+      [attr.aria-hidden]="i === active ? null : 'true'"
+      [attr.inert]="i === active ? null : ''"
+    >
+      <img
+        class="promo__image"
+        [src]="image(slide.image).src"
+        [attr.srcset]="image(slide.image).srcset"
+        sizes="(min-width: 1280px) 1200px, 100vw"
+        [alt]="slide.imageAlt"
+        width="800"
+        height="600"
+        [attr.loading]="i === 0 ? null : 'lazy'"
+        [attr.fetchpriority]="i === 0 ? 'high' : null"
+        decoding="async"
+      />
+      <div class="promo__content">
+        <p class="ub-eyebrow promo__restaurant">{{ slide.restaurant }}</p>
+        <h2 class="ub-h1 promo__headline">{{ slide.headline }}</h2>
+        <p class="promo__text">{{ slide.text }}</p>
+        <a
+          class="ub-btn ub-btn--primary promo__cta"
+          [routerLink]="menuLink(slide.restaurantId)"
+          [attr.aria-label]="'Order now from ' + slide.restaurant"
+        >Order Now</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="promo__controls">
+    <div class="promo__dots">
+      <button
+        *ngFor="let slide of slides; let i = index"
+        type="button"
+        class="promo__dot"
+        [attr.aria-label]="'Show offer ' + (i + 1) + ': ' + slide.restaurant"
+        [attr.aria-current]="i === active ? 'true' : null"
+        (click)="show(i)"
+      ></button>
+    </div>
+    <div class="promo__buttons">
+      <button type="button" class="promo__button" [attr.aria-label]="playing ? 'Pause offers' : 'Play offers'" (click)="togglePlay()">
+        <svg *ngIf="playing; else playIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5h3v14H8zM13 5h3v14h-3z" /></svg>
+        <ng-template #playIcon><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg></ng-template>
+      </button>
+      <button type="button" class="promo__button" aria-label="Previous offer" (click)="show(active - 1)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z" /></svg>
+      </button>
+      <button type="button" class="promo__button" aria-label="Next offer" (click)="show(active + 1)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z" /></svg>
+      </button>
+    </div>
+  </div>
+</section>

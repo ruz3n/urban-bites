@@ -2,10 +2,10 @@ import { Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { Observable, Subscription, filter } from 'rxjs';
 
-import { AddToCartResult } from './core/models/cart.models';
+import { AddOfferResult, AddToCartResult } from './core/models/cart.models';
 import { CartService } from './core/services/cart.service';
 import { RestaurantSwitchService } from './core/services/restaurant-switch.service';
-import { addToCartMessage } from './core/utils/cart-messages';
+import { addOfferMessage, addToCartMessage } from './core/utils/cart-messages';
 
 import { NavLink } from './shared/models';
 import { isRouteAvailable } from './shared/utils/route-availability';
@@ -53,6 +53,11 @@ export class AppComponent implements OnDestroy {
     this.addedSub = cart.added.subscribe((result) =>
       result.conflict ? this.confirmSwitchThenAdd(result) : this.showToast(addToCartMessage(result)),
     );
+    this.addedSub.add(
+      cart.offerAdded.subscribe((result) =>
+        result.conflict ? this.confirmSwitchThenAddOffer(result) : this.showToast(addOfferMessage(result)),
+      ),
+    );
 
     const config = router.config;
     this.navLinks = PRIMARY_NAV.filter((link) => isRouteAvailable(config, link.path));
@@ -85,6 +90,14 @@ export class AppComponent implements OnDestroy {
     if (conflict && (await this.switcher.confirm(conflict.cartRestaurantId, conflict.itemRestaurantId))) {
       this.cart.switchRestaurant(conflict.itemRestaurantId);
       this.cart.add(item, conflict.requested);
+    }
+  }
+
+  /** The same deliberate switch for a combo from another restaurant (single-use offers are refused instead). */
+  private async confirmSwitchThenAddOffer({ offer, conflict }: AddOfferResult): Promise<void> {
+    if (conflict && (await this.switcher.confirm(conflict.cartRestaurantId, conflict.offerRestaurantId))) {
+      this.cart.switchRestaurant(conflict.offerRestaurantId);
+      this.cart.addOffer(offer, conflict.requested);
     }
   }
 

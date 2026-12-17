@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 
+import { PlacedOrder, PlacedOrderV3 } from '../../../core/models/order.models';
 import { OrderService } from '../../../core/services/order.service';
 import { restaurantMenuLink } from '../../../core/utils/restaurant-links';
 
@@ -22,6 +23,11 @@ export class OrderConfirmationComponent {
   readonly state$ = this.route.paramMap.pipe(
     map((params) => ({ order: this.orders.getOrder(params.get('reference') ?? '') })),
   );
+
+  /** The order when it can hold offers (version 3); version 2 orders have none and show no offer details. */
+  asV3(order: PlacedOrder): PlacedOrderV3 | null {
+    return order.version === 3 ? order : null;
+  }
 
   /** Formatted with the browser's Intl API (keeps Angular's date-pipe code out of the main bundle). */
   placedAt(iso: string): string {

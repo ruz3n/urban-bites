@@ -1,0 +1,40 @@
+<div class="cats">
+  <button
+    type="button"
+    class="cats__arrow"
+    aria-label="Previous categories"
+    aria-controls="home-categories"
+    [attr.aria-disabled]="atStart"
+    (click)="step(-1)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z" /></svg>
+  </button>
+  <ul #list id="home-categories" class="cats__list" role="list" (scroll)="update()">
+    <li *ngFor="let entry of entries; trackBy: trackByCategory" class="cats__item">
+      <a class="cats__link" [routerLink]="link(entry.category.id)">
+        <img
+          class="cats__image"
+          [src]="image(entry.item).src"
+          [attr.srcset]="image(entry.item).srcset"
+          sizes="(min-width: 768px) 96px, 72px"
+          alt=""
+          width="96"
+          height="96"
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="cats__name">{{ entry.category.name }}</span>
+      </a>
+    </li>
+  </ul>
+  <button
+    type="button"
+    class="cats__arrow"
+    aria-label="Next categories"
+    aria-controls="home-categories"
+    [attr.aria-disabled]="atEnd"
+    (click)="step(1)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z" /></svg>
+  </button>
+</div>

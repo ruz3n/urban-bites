@@ -5,7 +5,7 @@
 
   <ng-container *ngIf="view$ | async as view; else loadFailed">
     <form
-      *ngIf="view.entries.length || placing; else emptyCart"
+      *ngIf="view.hasContent || placing; else emptyCart"
       class="checkout__layout"
       [formGroup]="form"
       (ngSubmit)="submit()"
@@ -128,14 +128,38 @@
           </div>
           <p *ngIf="restaurant$ | async as restaurant" class="checkout__restaurant">From {{ restaurant.name }}</p>
           <ul class="checkout__items" role="list">
-            <li *ngFor="let entry of view.entries" class="checkout__item">
+            <li *ngFor="let entry of view.pricing.lines" class="checkout__item">
               <span>{{ entry.item.name }} <span class="checkout__qty">× {{ entry.quantity }}</span></span>
               <span class="checkout__line-total">NPR {{ entry.lineTotal | number: '1.0-0' }}</span>
             </li>
+            <li *ngFor="let entry of view.pricing.offers" class="checkout__item checkout__offer" [attr.data-offer]="entry.offer.id">
+              <span>
+                <span class="checkout__offer-status" [class.checkout__offer-status--held]="entry.status === 'held'">{{ entry.status === 'applied' ? 'Offer applied' : 'Offer on hold' }}</span>
+                {{ entry.offer.title }} <span *ngIf="entry.quantity > 1" class="checkout__qty">× {{ entry.quantity }}</span>
+                <span class="checkout__offer-items">
+                  <span *ngFor="let part of entry.items; let last = last">{{ part.quantity }} × {{ part.item.name }}<ng-container *ngIf="part.free"> ({{ part.free }} free)</ng-container>{{ last ? '' : ', ' }}</span>
+                </span>
+                <span class="checkout__offer-price">
+                  Regular price NPR {{ entry.regularValue | number: '1.0-0' }}<ng-container *ngIf="entry.status === 'applied'"> · You save NPR {{ entry.discount | number: '1.0-0' }}</ng-container>
+                </span>
+              </span>
+              <span class="checkout__line-total">{{ entry.status === 'applied' ? 'NPR ' + (entry.charged | number: '1.0-0') : 'Not charged' }}</span>
+            </li>
           </ul>
 
-          <app-order-summary *ngIf="view.summary as summary" [summary]="summary" [note]="null" heading="Amount to pay" headingId="checkout-summary-title">
+          <dl *ngIf="view.pricing.offers.length" class="checkout__offer-totals">
+            <div><dt>Menu items</dt><dd>NPR {{ view.pricing.itemSubtotal | number: '1.0-0' }}</dd></div>
+            <div><dt>Offers</dt><dd>NPR {{ view.pricing.offerSubtotal | number: '1.0-0' }}</dd></div>
+            <div><dt>Offer savings</dt><dd>NPR {{ view.pricing.discount | number: '1.0-0' }}</dd></div>
+            <div><dt>Counts toward offer minimums</dt><dd>NPR {{ view.pricing.qualifyingSubtotal | number: '1.0-0' }}</dd></div>
+          </dl>
+
+          <app-order-summary *ngIf="view.hasContent && view.summary as summary" [summary]="summary" [note]="null" heading="Amount to pay" headingId="checkout-summary-title">
             <p class="checkout__demo">Demo only: no payment is taken, and no restaurant will receive this order.</p>
+
+            <p *ngIf="view.problem && !placing" id="checkout-problem" class="checkout__place-error">
+              {{ problemMessages[view.problem] }} <a routerLink="/cart">Review your cart</a>
+            </p>
 
             <div *ngIf="placeError" #placeErrorBox class="checkout__place-error" role="alert" tabindex="-1">{{ placeError }}</div>
 
@@ -143,6 +167,8 @@
               type="submit"
               class="ub-btn ub-btn--primary ub-btn--lg ub-btn--block"
               [attr.aria-disabled]="placing ? 'true' : null"
+              [disabled]="!!view.problem && !placing"
+              [attr.aria-describedby]="view.problem && !placing ? 'checkout-problem' : null"
             >{{ placing ? 'Placing order…' : 'Place order' }}</button>
           </app-order-summary>
         </div>

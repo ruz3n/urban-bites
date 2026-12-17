@@ -90,3 +90,18 @@ dd {
   gap: var(--ub-space-3);
   margin-top: var(--ub-space-7);
 }
+
+.confirmation__offer-totals {
+  margin: var(--ub-space-4) 0 0;
+  font-size: var(--ub-font-size-small);
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--ub-space-4);
+  }
+
+  dd {
+    margin: 0;
+  }
+}

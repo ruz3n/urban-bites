@@ -1,0 +1,43 @@
+.category__eyebrow {
+  margin: 0;
+}
+
+.category__title {
+  margin: var(--ub-space-2) 0 var(--ub-space-3);
+}
+
+.category__lead {
+  margin: 0 0 var(--ub-space-2);
+  color: var(--ub-color-text-muted);
+}
+
+.category__summary,
+.category__message {
+  margin: 0 0 var(--ub-space-4);
+  color: var(--ub-color-text-muted);
+}
+
+.category__group {
+  margin-top: var(--ub-space-7);
+  padding-top: var(--ub-space-5);
+  border-top: 1px solid var(--ub-color-border);
+}
+
+.category__restaurant {
+  margin: 0;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.category__list {
+  margin: var(--ub-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}

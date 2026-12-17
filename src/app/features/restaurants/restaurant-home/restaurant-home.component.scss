@@ -1,0 +1,28 @@
+// "Combos & deals" offer list (the rest of this page uses the homepage stylesheet).
+.home__deals {
+  display: grid;
+  gap: var(--ub-space-3);
+  margin: var(--ub-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home__deal {
+  display: flex;
+  gap: var(--ub-space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--ub-space-4);
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-lg);
+  background-color: var(--ub-color-surface);
+
+  .home__empty {
+    margin-top: var(--ub-space-1);
+  }
+}
+
+.home__deal-title {
+  margin: 0;
+  font-weight: var(--ub-font-weight-semibold);
+}

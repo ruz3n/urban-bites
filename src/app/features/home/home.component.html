@@ -1,24 +1,8 @@
-<section class="hero">
-  <div class="ub-container hero__inner">
-    <div class="hero__text">
-      <p class="ub-eyebrow hero__eyebrow">Urban Bites</p>
-      <h1 class="ub-h1 hero__title">Nepali favourites and café classics</h1>
-      <p class="ub-body-lg hero__lead">Momo, set meals, burgers, desserts and drinks, all on one menu.</p>
-      <a class="ub-btn ub-btn--primary ub-btn--lg" routerLink="/menu">Browse the menu</a>
-    </div>
-    <img
-      class="hero__image"
-      [src]="hero.src"
-      [attr.srcset]="hero.srcset"
-      sizes="(min-width: 768px) 50vw, 100vw"
-      alt=""
-      width="800"
-      height="600"
-      fetchpriority="high"
-      decoding="async"
-    />
-  </div>
-</section>
+<h1 class="ub-visually-hidden">Urban Bites</h1>
+
+<div class="ub-container home__promo">
+  <app-promo-carousel></app-promo-carousel>
+</div>
 
 <ng-container *ngIf="state$ | async as state">
   <div *ngIf="state.status === 'loading'" class="ub-container ub-section" role="status">Loading the menu…</div>
@@ -31,33 +15,10 @@
   <ng-container *ngIf="state.status === 'ready'">
     <section class="ub-container home__band home__browse" aria-labelledby="browse-heading">
       <h2 id="browse-heading" class="ub-h2">Browse by category</h2>
-      <ul class="home__cats" role="list">
-        <li *ngFor="let entry of state.data.categories; trackBy: trackByCategory" class="home__cat">
-          <a class="home__cat-link" routerLink="/menu" [queryParams]="{ category: entry.category.id }">
-            <img
-              class="home__cat-image"
-              [src]="image(entry.item).src"
-              [attr.srcset]="image(entry.item).srcset"
-              sizes="(min-width: 768px) 96px, 72px"
-              alt=""
-              width="96"
-              height="96"
-              loading="lazy"
-              decoding="async"
-            />
-            <span class="home__cat-name">{{ entry.category.name }}</span>
-          </a>
-        </li>
-      </ul>
+      <app-category-carousel [entries]="state.data.categories"></app-category-carousel>
     </section>
 
-    <section class="ub-container home__band home__combos" aria-labelledby="combos-heading">
-      <h2 id="combos-heading" class="ub-h2">Combos &amp; deals</h2>
-      <p class="home__empty">
-        No combos or deals are available right now.
-        <a routerLink="/menu">Browse the full menu</a> to build your own order.
-      </p>
-    </section>
+    <app-special-offers></app-special-offers>
 
     <section class="ub-container ub-section home__featured" aria-labelledby="featured-heading">
       <h2 id="featured-heading" class="ub-h2">Featured dishes</h2>

@@ -2,27 +2,34 @@
 
 Urban Bites is a mobile-first restaurant ordering Progressive Web App (PWA) built with Angular 15 for a software engineering technical assessment. Urban Bites is the ordering platform: a customer browses five fictional sample restaurants, picks dishes from one restaurant's menu, builds a cart, and places a demo order for delivery or pickup.
 
-> **Demo only.** The five restaurants are fictional sample data, not real businesses. No payment is taken, no order is sent to any restaurant, and there is no backend or user account. All data comes from local JSON files and the browser's `localStorage`.
+> **Demo only.** The five restaurants, their menus and their offers are fictional sample data, not real businesses. There is no backend, database, user account or authentication, and no real payment processing: no payment is taken and no order is sent to any restaurant. All data comes from local JSON files, and the cart and orders are stored only in this browser's `localStorage`.
 
 ## Features
 
-- **Sample restaurants** – five fictional restaurants: Saathi Kitchen (24 dishes), Momo Mandala, Ember & Bun, Copper Pot Curry House and Chiya Chautari (56 dishes in 18 categories in total).
-- **Home** – the original Urban Bites homepage, showing Saathi Kitchen's dishes: hero section, featured dishes and links into each menu category.
+- **Sample restaurants** – five fictional restaurants: Saathi Kitchen (38 dishes), Momo Mandala (36), Ember & Bun (36), Copper Pot Curry House (36) and Chiya Chautari (31), for 177 dishes in 56 restaurant categories.
+- **Home** – a promotional carousel linking to restaurant menus, "Browse by category", **Special Offers** and featured dishes.
+- **Browse by category** – `/categories/:categoryId` lists matching dishes from every restaurant, each labelled with and linked to its own restaurant.
+- **Special offers** – three sample offers, shown on the homepage and on their restaurant's page, each added to the cart in one click:
+  - **Momo & Burger Combo** (Saathi Kitchen) – Chicken Steam Momo, Urban Chicken Burger and Fresh Lime Soda for NPR 499, up to 20 per order.
+  - **Buy 1 Get 1 Free: Classic Chicken Burger** (Ember & Bun) – two burgers for the price of one, once per order, with at least NPR 600 of other dishes.
+  - **Fresh Lime Soda for NPR 1** (Saathi Kitchen) – once per order, with at least NPR 500 of other dishes.
+
+  Only regular dishes count toward a minimum. An offer whose minimum isn't met stays in the cart "on hold", isn't charged, and blocks checkout until more dishes are added or the offer is removed. Cards show "In cart" once an offer is in the cart.
 - **Restaurant directory** – `/restaurants` lists every restaurant with a link to its page and its menu.
 - **Restaurant pages** – each restaurant has its own page with its featured dishes and categories.
 - **Menus** – each restaurant has its own menu with text search and category filtering, showing only that restaurant's dishes. Search and category are kept in the URL (`?q=` and `?category=`), so filtered views can be shared and reloaded.
 - **Dish details** – a page per dish under its restaurant, with description, price, vegetarian marker, quantity selector and "add to cart".
 - **One restaurant per cart** – the cart only holds dishes from one restaurant. The cart service refuses a dish from another restaurant rather than mixing them.
 - **Switching restaurants** – opening another restaurant while the cart has dishes asks "Switch restaurant?" first. Cancel keeps the cart and stays on the current page; "Switch restaurant" clears the cart and opens the new restaurant. With an empty cart, or for the cart's own restaurant, there is no prompt. Typed URLs, old links and back/forward navigation go through the same check.
-- **Cart** – shows which restaurant the order is from; change quantities (up to 20 per dish) or remove dishes, with a live order summary. The cart is saved in `localStorage`, so it survives reloads. Dishes that are no longer available from the cart's restaurant are removed with a notice.
+- **Cart** – shows which restaurant the order is from; change quantities (up to 20 per dish) or remove dishes and offers, with a live order summary including offer savings. The cart is saved in `localStorage`, so it survives reloads. Dishes and offers that are no longer available from the cart's restaurant are removed with a notice. The cart badge and "Subtotal (n items)" count physical dishes: a combo counts each dish in it, and Buy 1 Get 1 Free counts both burgers.
 - **Checkout** – shows the restaurant being ordered from. Choose delivery (flat NPR 100 fee) or pickup (free) and enter contact details, with validation:
   - Name: 2–80 characters.
   - Phone: 10 digits starting with 97 or 98.
   - Delivery address: required for delivery only, up to 200 characters. Optional landmark or directions.
   - Order notes: optional, up to 300 characters.
 
-  An order is refused if the cart's restaurant is unknown or the cart does not match it.
-- **Order confirmation** – each placed order gets a reference in the form `UB-YYYYMMDD-XXXX` and a confirmation page at `/order/:reference`, which can be reloaded. Every order saves the restaurant it came from, and the confirmation page shows that saved restaurant. The 5 most recent orders are kept on the device, and orders from different restaurants can sit side by side.
+  Before the order is placed, the cart is priced again from the latest menu and offer data and checked: one known restaurant, nothing on hold or unpriced, quantities within limits, minimums met, totals that add up, and the same total the page showed. Otherwise the order is refused, nothing is saved and the cart is kept.
+- **Order confirmation** – each placed order gets a reference in the form `UB-YYYYMMDD-XXXX` and a confirmation page at `/order/:reference`, which can be reloaded. Every order saves a fixed snapshot: the restaurant, each dish with its price, each applied offer with its contents, price and saving, and the totals. The confirmation page shows only that snapshot, so later menu or offer changes don't alter it. The 5 most recent orders are kept on the device, and orders from different restaurants can sit side by side.
 - **Not found** – unknown URLs, restaurants, dishes and order references show a dedicated page.
 - **Accessibility** – per-page titles, focus moved to the page heading on navigation, descriptive image alt text, labelled custom controls, an error summary on the checkout form and a keyboard-accessible switch-restaurant dialog.
 - **Installable PWA** – web app manifest and Angular service worker (see [PWA](#pwa) below).
@@ -52,12 +59,13 @@ src/
 │   │   ├── config/      Mock business rules (delivery fee, quantity limit) and the
 │   │   │                default restaurant
 │   │   ├── models/      Restaurant, menu, cart and order types
-│   │   ├── services/    RestaurantService, MenuService, CartService, OrderService,
-│   │   │                RestaurantSwitchService
-│   │   └── utils/       Search, validators, order references, summaries, load state,
-│   │                    restaurant links
+│   │   ├── services/    RestaurantService, MenuService, CategoryService, OfferService,
+│   │   │                CartService, OrderService, RestaurantSwitchService
+│   │   └── utils/       Cart pricing engine, order snapshots, dish counts, search,
+│   │                    validators, order references, load state, restaurant links
 │   ├── features/        Lazy-loaded pages
-│   │   ├── home/
+│   │   ├── home/        Homepage, promotional carousel, category carousel, Special Offers
+│   │   ├── categories/  Platform-wide category results
 │   │   ├── restaurants/ Restaurant directory, restaurant pages and route guards
 │   │   ├── menu/        Menu list and dish details
 │   │   ├── cart/
@@ -71,7 +79,8 @@ src/
 ├── assets/
 │   ├── data/
 │   │   ├── restaurants.json  Sample restaurants
-│   │   └── menu.json         Categories and dishes, each linked to a restaurant
+│   │   ├── menu.json         Categories and dishes, each linked to a restaurant
+│   │   └── offers.json       Promotional offers, each linked to a restaurant
 │   ├── images/menu/     Dish photos, WebP, 400 px and 800 px wide
 │   └── icons/           PWA icons
 ├── styles/              Global SCSS partials and design tokens
@@ -84,12 +93,14 @@ src/
   - `/restaurants/:restaurantId` – restaurant page.
   - `/restaurants/:restaurantId/menu` – that restaurant's menu.
   - `/restaurants/:restaurantId/menu/:itemId` – dish details. A dish that does not belong to that restaurant shows "Dish not found".
+  - `/categories/:categoryId` – a category across all restaurants.
   - `/cart`, `/checkout` and `/order/:reference`.
   - Legacy links: `/menu` redirects to Saathi Kitchen's menu, keeping `?q=` and `?category=`; `/menu/:itemId` redirects to the dish under its own restaurant (unknown dishes show "Dish not found").
   - An unknown restaurant ID, or any other path, shows the not-found page.
-- **Data:** `RestaurantService` loads `assets/data/restaurants.json` and `MenuService` loads `assets/data/menu.json` over `HttpClient`; both are cached for the session.
-- **State:** `CartService` holds the cart as an RxJS stream and saves it to `localStorage` under `urban-bites.cart.v2` (the cart's restaurant and its lines). `OrderService` saves placed orders under `urban-bites.orders.v2`, each with a snapshot of its restaurant's ID and name, keeping the 5 most recent.
-- **Older saved data:** a cart saved by the earlier single-restaurant version (`urban-bites.cart.v1`) is migrated once to a Saathi Kitchen cart with the same dishes and quantities. Old order history (`urban-bites.orders.v1`) has no restaurant information, so it is deleted rather than migrated.
+- **Data:** `RestaurantService`, `MenuService` and `OfferService` load `restaurants.json`, `menu.json` and `offers.json` from `assets/data/` over `HttpClient`; each is cached for the session.
+- **Pricing:** one pure function, `priceCart` (`core/utils/cart-pricing.ts`), prices every cart: dishes, offers (applied or on hold), savings, delivery fee and total. The cart, checkout and order placement all use it; no component calculates prices itself.
+- **State:** `CartService` holds the cart as an RxJS stream and saves only IDs and quantities to `localStorage` under `urban-bites.cart.v3` (the cart's restaurant, its dishes and its offers); prices are always recalculated. `OrderService` saves placed orders under `urban-bites.orders.v2`, keeping the 5 most recent. Each record carries its own version: version 3 orders include offers, version 2 orders (from before offers) are still read and shown as they were saved.
+- **Older saved data:** a version 2 cart (`urban-bites.cart.v2`) or a cart from the earlier single-restaurant version (`urban-bites.cart.v1`) is migrated once to the version 3 format; the old key is removed only after the new one is saved. Old order history (`urban-bites.orders.v1`) has no restaurant information, so it is deleted rather than migrated.
 - **Development-only route:** the `/style-guide` page is replaced with an empty route list in production builds through `fileReplacements` in `angular.json`.
 
 ## Requirements

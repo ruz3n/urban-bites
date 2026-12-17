@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { MENU_FIXTURE, MULTI_MENU_FIXTURE, OTHER_RESTAURANT_ID, RESTAURANT_FIXTURE } from '../../testing/menu-fixture';
 import { DEFAULT_RESTAURANT_ID as R } from '../config/restaurants';
@@ -8,6 +8,10 @@ import { CART_STORAGE } from './cart-storage';
 import { CART_STORAGE_KEY, CartService } from './cart.service';
 import { MenuService } from './menu.service';
 import { RestaurantService } from './restaurant.service';
+import { OfferService } from './offer.service';
+import { OFFER_SERVICE_STUB, OFFER_FIXTURE, offerById } from '../../testing/offer-fixture';
+import { MenuData } from '../models/menu.models';
+import { Offer } from '../models/offer.models';
 import {
   MAX_SAVED_ORDERS,
   ORDER_REFERENCE_FACTORY,
@@ -58,6 +62,7 @@ describe('OrderService', () => {
         { provide: RestaurantService, useValue: { getRestaurant: (id: string) => of(knownRestaurants.find((r) => r.id === id) ?? null) } },
         { provide: CART_STORAGE, useValue: store },
         { provide: ORDER_REFERENCE_FACTORY, useValue: () => references.shift() ?? 'UB-20261214-ZZZZ' },
+        { provide: OfferService, useValue: { ...OFFER_SERVICE_STUB } },
       ],
     });
     cart = TestBed.inject(CartService);
@@ -83,7 +88,12 @@ describe('OrderService', () => {
       { itemId: 'a1', name: 'Alpha Dumpling', unitPrice: 100, quantity: 2, lineTotal: 200 },
       { itemId: 'b1', name: 'Beta Soda', unitPrice: 90, quantity: 1, lineTotal: 90 },
     ]);
-    expect(order.summary).toEqual({ itemCount: 3, subtotal: 290, fulfilment: 'delivery', deliveryFee: 100, total: 390 });
+    expect(order.version).toBe(3);
+    expect(order.version === 3 && order.offers).toEqual([]);
+    expect(order.summary).toEqual({
+      itemCount: 3, subtotal: 290, fulfilment: 'delivery', deliveryFee: 100, total: 390,
+      itemSubtotal: 290, offerSubtotal: 0, qualifyingSubtotal: 290, discount: 0,
+    });
     expect(order.customer).toEqual({ name: 'Asha Gurung', phone: '9801234567', address: 'Ward 4, Lakeside', landmark: 'Near the temple' });
     expect(order.notes).toBe('Less spicy');
     expect(saved()).toEqual([JSON.parse(JSON.stringify(order))]);
@@ -193,7 +203,7 @@ describe('OrderService', () => {
       setup();
       cart.add(a1);
       const order = await service.placeOrder(pickup);
-      expect(order.version).toBe(2);
+      expect(order.version).toBe(3);
       expect(order.restaurant).toEqual({ id: R, name: 'Default Test Restaurant' });
       expect(saved()[0].restaurant).toEqual({ id: R, name: 'Default Test Restaurant' });
     });
@@ -230,18 +240,21 @@ describe('OrderService', () => {
       expect(storage.getItem(ORDERS_STORAGE_KEY)).toBeNull();
     });
 
-    it('refuses an inconsistent cart (saved lines the view could not match)', async () => {
+    it('refuses a cart whose dish left the menu before the order was placed', async () => {
       setup();
       cart.add(a1);
-      spyOnProperty(cart, 'lineCount').and.returnValue(2);
-      await expectAsync(service.placeOrder(pickup)).toBeRejectedWith(new OrderPlacementError('invalid-cart'));
+      cart.add(a2);
+      spyOn(TestBed.inject(MenuService), 'getAllMenus').and.returnValue(of({ ...MULTI_MENU_FIXTURE, items: MULTI_MENU_FIXTURE.items.filter((i) => i.id !== 'a1') }));
+      const error = await service.placeOrder(pickup).catch((e: OrderPlacementError) => e);
+      expect(error).toEqual(new OrderPlacementError('invalid-cart'));
+      expect((error as OrderPlacementError).problem).toBe('unpriced');
       expect(cart.quantityOf('a1')).toBe(1);
       expect(storage.getItem(ORDERS_STORAGE_KEY)).toBeNull();
     });
   });
 
   describe('old order history reset', () => {
-    const cartValue = JSON.stringify({ version: 2, restaurantId: R, lines: [{ itemId: 'a1', quantity: 2 }] });
+    const cartValue = JSON.stringify({ version: 3, restaurantId: R, lines: [{ itemId: 'a1', quantity: 2 }], offers: [] });
 
     it('deletes the old history key without touching the cart or other keys', () => {
       storage.setItem(LEGACY_ORDERS_STORAGE_KEY, '[{"version":1}]');
@@ -271,5 +284,209 @@ describe('OrderService', () => {
       setup();
       expect(service.getOrders()).toEqual([]);
     });
+  });
+  describe('orders with offers (version 3)', () => {
+    const offerService = () => TestBed.inject(OfferService);
+    const failure = (input: CheckoutInput) => service.placeOrder(input).then(
+      () => fail('order was placed'),
+      (e: OrderPlacementError) => ({ reason: e.reason, problem: e.problem }),
+    );
+    const v3 = (order: PlacedOrder) => (order.version === 3 ? order : fail('not a version 3 order')!);
+    /** Same order, re-read from storage: proves the saved totals add up from the saved lines and offers. */
+    const reloaded = (order: PlacedOrder) => service.getOrder(order.reference)!;
+
+    it('saves a combo on its own with its items, regular value, price and saving', async () => {
+      setup();
+      cart.addOffer(offerById('r-combo'));
+      const order = v3(await service.placeOrder(delivery));
+      expect(order.lines).toEqual([]);
+      expect(order.offers).toEqual([{
+        offerId: 'r-combo', type: 'combo', restaurantId: R, title: 'Test Combo', description: 'Test offer.', quantity: 1,
+        items: [
+          { itemId: 'a1', name: 'Alpha Dumpling', quantity: 1, free: 0, unitPrice: 100 },
+          { itemId: 'b1', name: 'Beta Soda', quantity: 1, free: 0, unitPrice: 90 },
+        ],
+        regularValue: 190, price: 150, discount: 40, minSpend: null,
+      }]);
+      expect(order.summary).toEqual({
+        itemCount: 2, subtotal: 150, fulfilment: 'delivery', deliveryFee: 100, total: 250,
+        itemSubtotal: 0, offerSubtotal: 150, qualifyingSubtotal: 0, discount: 40,
+      });
+      expect(reloaded(order)).toEqual(JSON.parse(JSON.stringify(order)));
+      expect(cart.hasItems).toBeFalse();
+    });
+
+    it('saves Buy 1 Get 1 Free at exactly its minimum, with the paid and free units', async () => {
+      setup();
+      cart.add(a1, 3); // 300 = the minimum
+      cart.addOffer(offerById('r-bogo'));
+      const order = v3(await service.placeOrder(pickup));
+      expect(order.offers[0]).toEqual(jasmine.objectContaining({
+        type: 'bogo', items: [{ itemId: 'a2', name: 'Alpha Curry', quantity: 2, free: 1, unitPrice: 250 }],
+        regularValue: 500, price: 250, discount: 250, minSpend: 300,
+      }));
+      expect(order.summary).toEqual(jasmine.objectContaining({ itemSubtotal: 300, offerSubtotal: 250, qualifyingSubtotal: 300, discount: 250, deliveryFee: 0, total: 550 }));
+    });
+
+    it('saves the NPR 1 deal at exactly its minimum', async () => {
+      setup();
+      cart.add(a1, 2); // 200 = the minimum
+      cart.addOffer(offerById('r-npr-one'));
+      const order = v3(await service.placeOrder(delivery));
+      expect(order.offers[0]).toEqual(jasmine.objectContaining({
+        type: 'npr-one', items: [{ itemId: 'b1', name: 'Beta Soda', quantity: 1, free: 0, unitPrice: 90 }],
+        regularValue: 90, price: 1, discount: 89, minSpend: 200,
+      }));
+      expect(order.summary.total).toBe(200 + 1 + 100);
+    });
+
+    it('saves several offers together, and the total is exactly lines + offers + fee', async () => {
+      setup();
+      cart.add(a1, 3);
+      cart.addOffer(offerById('r-bogo'));
+      cart.addOffer(offerById('r-npr-one'));
+      cart.addOffer(offerById('r-combo'), 2);
+      const order = v3(await service.placeOrder(delivery));
+      expect(order.offers.map((o) => [o.offerId, o.quantity, o.price, o.discount])).toEqual([
+        ['r-bogo', 1, 250, 250], ['r-npr-one', 1, 1, 89], ['r-combo', 2, 300, 80],
+      ]);
+      const s = order.summary;
+      expect([s.itemSubtotal, s.offerSubtotal, s.discount, s.deliveryFee, s.total]).toEqual([300, 551, 419, 100, 951]);
+      expect(s.total).toBe(order.lines.reduce((t, l) => t + l.lineTotal, 0) + order.offers.reduce((t, o) => t + o.price, 0) + s.deliveryFee);
+      expect(s.itemCount).toBe(3 + 2 + 1 + 2 * 2); // dishes, both BOGO units, the NPR 1 item, 2 combos of 2 dishes
+    });
+
+    it('keeps the saved order unchanged when menu prices and offers change later', async () => {
+      setup();
+      cart.add(a1, 3);
+      cart.addOffer(offerById('r-bogo'));
+      const order = await service.placeOrder(pickup);
+      const before = JSON.stringify(reloaded(order));
+      const repriced: MenuData = { ...MULTI_MENU_FIXTURE, items: MULTI_MENU_FIXTURE.items.map((i) => ({ ...i, price: i.price * 2, name: 'Renamed' })) };
+      spyOn(TestBed.inject(MenuService), 'getAllMenus').and.returnValue(of(repriced));
+      spyOn(offerService(), 'getOffers').and.returnValue(of([]));
+      expect(JSON.stringify(reloaded(order))).toBe(before);
+    });
+
+    it('never saves a held offer, and keeps the cart', async () => {
+      setup();
+      cart.add(a1); // 100 < 200
+      cart.addOffer(offerById('r-npr-one'));
+      expect(await failure(pickup)).toEqual({ reason: 'invalid-cart', problem: 'held' });
+      expect(storage.getItem(ORDERS_STORAGE_KEY)).toBeNull();
+      expect(cart.offerQuantityOf('r-npr-one')).toBe(1);
+      expect(cart.quantityOf('a1')).toBe(1);
+    });
+
+    it('refuses an offer that became held because its definition changed before placing', async () => {
+      setup();
+      cart.add(a1, 2);
+      cart.addOffer(offerById('r-npr-one')); // applied at 200
+      const stricter = OFFER_FIXTURE.map((o) => (o.id === 'r-npr-one' ? { ...o, minSpend: 1000 } : o)) as Offer[];
+      spyOn(offerService(), 'getOffers').and.returnValue(of(stricter));
+      expect(await failure(delivery)).toEqual({ reason: 'invalid-cart', problem: 'held' });
+      expect(cart.offerQuantityOf('r-npr-one')).toBe(1);
+      expect(storage.getItem(ORDERS_STORAGE_KEY)).toBeNull();
+    });
+
+    it('refuses an offer that was withdrawn before placing (an entry the pricing rejects is never ordered)', async () => {
+      setup();
+      cart.add(a1);
+      cart.addOffer(offerById('r-combo'));
+      spyOn(offerService(), 'getOffers').and.returnValue(of(OFFER_FIXTURE.filter((o) => o.id !== 'r-combo')));
+      expect(await failure(delivery)).toEqual({ reason: 'invalid-cart', problem: 'unpriced' });
+      expect(cart.offerQuantityOf('r-combo')).toBe(1);
+    });
+
+    it('refuses to charge a different amount than checkout showed when an offer price changed, and charges it once shown', async () => {
+      setup();
+      cart.addOffer(offerById('r-combo'));
+      const dearer = OFFER_FIXTURE.map((o) => (o.id === 'r-combo' ? { ...o, price: 170 } : o)) as Offer[];
+      spyOn(offerService(), 'getOffers').and.returnValue(of(dearer));
+      expect(await failure({ ...delivery, expectedTotal: 250 })).toEqual({ reason: 'invalid-cart', problem: 'changed' });
+      expect(storage.getItem(ORDERS_STORAGE_KEY)).toBeNull();
+      expect(v3(await service.placeOrder({ ...delivery, expectedTotal: 270 })).offers[0].price).toBe(170);
+    });
+
+    it('refuses when the offers cannot be loaded, keeping the cart', async () => {
+      setup();
+      cart.addOffer(offerById('r-combo'));
+      spyOn(offerService(), 'getOffers').and.returnValue(throwError(() => new Error('offline')));
+      expect(await failure(delivery)).toEqual({ reason: 'invalid-cart', problem: 'unpriced' });
+      expect(cart.offerQuantityOf('r-combo')).toBe(1);
+    });
+
+    it('keeps the cart with its offers when saving fails, and clears it only after a successful save', async () => {
+      setup();
+      cart.addOffer(offerById('r-combo'));
+      storage.failKey = ORDERS_STORAGE_KEY;
+      await expectAsync(service.placeOrder(delivery)).toBeRejectedWith(new OrderPlacementError('storage-write'));
+      expect(cart.offerQuantityOf('r-combo')).toBe(1);
+      storage.failKey = null;
+      await service.placeOrder(delivery);
+      expect(cart.offerQuantityOf('r-combo')).toBe(0);
+    });
+
+    it('never loads offers for a cart without them', async () => {
+      setup();
+      const spy = spyOn(offerService(), 'getOffers').and.callThrough();
+      cart.add(a1);
+      await service.placeOrder(pickup);
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reading version 2 and version 3 orders', () => {
+    const v2 = (reference: string): PlacedOrder => ({
+      version: 2, reference, restaurant: { id: R, name: 'Default Test Restaurant' }, placedAt: '2026-12-14T06:30:00.000Z',
+      fulfilment: 'pickup', customer: { name: 'Asha', phone: '9801234567' }, notes: '',
+      lines: [{ itemId: 'a1', name: 'Alpha Dumpling', unitPrice: 100, quantity: 2, lineTotal: 200 }],
+      summary: { itemCount: 2, subtotal: 200, fulfilment: 'pickup', deliveryFee: 0, total: 200 },
+    });
+
+    it('reads valid version 2 history exactly as saved', () => {
+      const history = [v2('UB-20261214-OLD1'), v2('UB-20261214-OLD2')];
+      storage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(history));
+      setup();
+      expect(service.getOrders()).toEqual(history);
+      expect(service.getOrder('UB-20261214-OLD2')).toEqual(history[1]);
+    });
+
+    it('keeps version 2 history beside new orders, and the newest five across both', async () => {
+      storage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(['1', '2', '3', '4'].map((n) => v2(`UB-20261214-OLD${n}`))));
+      setup();
+      cart.addOffer(offerById('r-combo'));
+      await service.placeOrder(pickup);
+      expect(service.getOrders().map((o) => [o.reference, o.version])).toEqual([
+        ['UB-20261214-AAAA', 3], ['UB-20261214-OLD1', 2], ['UB-20261214-OLD2', 2], ['UB-20261214-OLD3', 2], ['UB-20261214-OLD4', 2],
+      ]);
+      cart.add(a1);
+      await service.placeOrder(pickup);
+      expect(service.getOrders().map((o) => o.reference)).toEqual([
+        'UB-20261214-BBBB', 'UB-20261214-AAAA', 'UB-20261214-OLD1', 'UB-20261214-OLD2', 'UB-20261214-OLD3',
+      ]);
+      expect(service.getOrders()[0]).toEqual(jasmine.objectContaining({ version: 3, offers: [] }));
+    });
+
+    it('skips damaged or unsupported records and keeps the valid ones', async () => {
+      setup();
+      cart.addOffer(offerById('r-combo'));
+      const good = v3orderJson(await service.placeOrder(pickup));
+      const damaged = [
+        { ...good, version: 4, reference: 'UB-20261214-BAD1' },
+        { ...good, reference: 'UB-20261214-BAD2', summary: { ...good.summary, total: 1 } }, // total doesn't add up
+        { ...good, reference: 'UB-20261214-BAD3', offers: [{ ...good.offers[0], discount: 0 }] }, // saving doesn't match
+        { ...good, reference: 'UB-20261214-BAD4', offers: 'combo' },
+        { ...good, reference: 'UB-20261214-BAD5', lines: [], offers: [], summary: { ...good.summary, offerSubtotal: 0, discount: 0, subtotal: 0, total: 0 } },
+        { ...v2('UB-20261214-BAD6'), lines: [] }, // version 2 orders always had dishes
+        { ...v2('UB-20261214-BAD7'), version: 3 }, // claims 3, missing offers
+      ];
+      storage.setItem(ORDERS_STORAGE_KEY, JSON.stringify([...damaged, good, v2('UB-20261214-OLD1')]));
+      expect(service.getOrders().map((o) => o.reference)).toEqual([good.reference, 'UB-20261214-OLD1']);
+    });
+
+    function v3orderJson(order: PlacedOrder) {
+      return JSON.parse(JSON.stringify(order));
+    }
   });
 });

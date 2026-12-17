@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { BehaviorSubject, combineLatest, map, switchMap } from 'rxjs';
+import { BehaviorSubject, catchError, combineLatest, map, of, switchMap } from 'rxjs';
 
 import { MenuCategoryData, MenuData, MenuItem } from '../../../core/models/menu.models';
+import { Offer } from '../../../core/models/offer.models';
 import { Restaurant } from '../../../core/models/restaurant.models';
 import { CartService } from '../../../core/services/cart.service';
 import { MenuService } from '../../../core/services/menu.service';
+import { OfferService } from '../../../core/services/offer.service';
 import { RestaurantService } from '../../../core/services/restaurant.service';
 import { toLoadState } from '../../../core/utils/load-state';
 import { itemImage, menuImage } from '../../../core/utils/menu-images';
@@ -38,7 +40,7 @@ export function buildRestaurantHome(restaurant: Restaurant, menu: MenuData): Res
   selector: 'app-restaurant-home',
   templateUrl: './restaurant-home.component.html',
   // Same look as the Urban Bites homepage.
-  styleUrls: ['../../home/home.component.scss'],
+  styleUrls: ['../../home/home.component.scss', './restaurant-home.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RestaurantHomeComponent {
@@ -61,12 +63,24 @@ export class RestaurantHomeComponent {
     ),
   );
 
+  /** This restaurant's active offers; none if they can't be loaded (the page still works). */
+  readonly offers$ = this.route.paramMap.pipe(
+    switchMap((params) => this.offers.getRestaurantOffers(params.get('restaurantId') ?? '')),
+    catchError(() => of<Offer[]>([])),
+  );
+
   constructor(
     private readonly route: ActivatedRoute,
     private readonly restaurants: RestaurantService,
     private readonly menuService: MenuService,
     private readonly cart: CartService,
+    private readonly offers: OfferService,
   ) {}
+
+  /** Limits, refusals and the switch prompt are handled by the cart and the app shell, as on the homepage. */
+  addOffer(offer: Offer): void {
+    this.cart.addOffer(offer);
+  }
 
   addToCart(item: MenuItem): void {
     this.cart.add(item);

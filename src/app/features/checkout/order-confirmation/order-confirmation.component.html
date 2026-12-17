@@ -31,8 +31,8 @@
           <div *ngIf="order.notes"><dt>Order notes</dt><dd>{{ order.notes }}</dd></div>
         </dl>
 
-        <h2 class="confirmation__heading">Items</h2>
-        <ul class="confirmation__items" role="list">
+        <h2 *ngIf="order.lines.length" class="confirmation__heading">Items</h2>
+        <ul *ngIf="order.lines.length" class="confirmation__items" role="list">
           <li *ngFor="let line of order.lines" class="confirmation__item">
             <span>
               {{ line.name }} <span class="confirmation__qty">× {{ line.quantity }}</span>
@@ -41,6 +41,29 @@
             <span class="confirmation__line-total">NPR {{ line.lineTotal | number: '1.0-0' }}</span>
           </li>
         </ul>
+
+        <ng-container *ngIf="asV3(order) as v3">
+          <ng-container *ngIf="v3.offers.length">
+            <h2 class="confirmation__heading">Offers applied</h2>
+            <ul class="confirmation__items" role="list">
+              <li *ngFor="let offer of v3.offers" class="confirmation__item confirmation__offer" [attr.data-offer]="offer.offerId">
+                <span>
+                  {{ offer.title }} <span *ngIf="offer.quantity > 1" class="confirmation__qty">× {{ offer.quantity }}</span>
+                  <span class="confirmation__unit">
+                    <ng-container *ngFor="let part of offer.items; let last = last">{{ part.quantity }} × {{ part.name }}<ng-container *ngIf="part.free"> ({{ part.free }} free)</ng-container>{{ last ? '' : ', ' }}</ng-container>
+                  </span>
+                  <span class="confirmation__unit">Regular price NPR {{ offer.regularValue | number: '1.0-0' }} · You saved NPR {{ offer.discount | number: '1.0-0' }}</span>
+                </span>
+                <span class="confirmation__line-total">NPR {{ offer.price | number: '1.0-0' }}</span>
+              </li>
+            </ul>
+            <dl class="confirmation__offer-totals">
+              <div><dt>Menu items</dt><dd>NPR {{ v3.summary.itemSubtotal | number: '1.0-0' }}</dd></div>
+              <div><dt>Offers</dt><dd>NPR {{ v3.summary.offerSubtotal | number: '1.0-0' }}</dd></div>
+              <div><dt>Offer savings</dt><dd>NPR {{ v3.summary.discount | number: '1.0-0' }}</dd></div>
+            </dl>
+          </ng-container>
+        </ng-container>
       </section>
 
       <app-order-summary [summary]="order.summary" [note]="null" heading="Order total" headingId="confirmation-total-title"></app-order-summary>

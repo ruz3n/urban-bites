@@ -13,3 +13,10 @@ export function restaurantMenuLink(restaurantId: string): string[] {
 export function dishLink(restaurantId: string, itemId: string): string[] {
   return [RESTAURANTS_PATH, restaurantId, 'menu', itemId];
 }
+
+export const CATEGORIES_PATH = '/categories';
+
+/** A platform-wide category page, listing that category's dishes from every restaurant. */
+export function categoryLink(categoryId: string): string[] {
+  return [CATEGORIES_PATH, categoryId];
+}

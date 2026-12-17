@@ -1,22 +1,30 @@
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { CART_STORAGE } from '../../core/services/cart-storage';
 import { CartService } from '../../core/services/cart.service';
 import { MenuService } from '../../core/services/menu.service';
+import { RestaurantService } from '../../core/services/restaurant.service';
 import { SharedModule } from '../../shared/shared.module';
-import { MENU_FIXTURE_SORTED as MENU_FIXTURE } from '../../testing/menu-fixture';
+import { MENU_FIXTURE_SORTED as MENU_FIXTURE, RESTAURANT_FIXTURE } from '../../testing/menu-fixture';
 import { HomeComponent } from './home.component';
+import { PromoCarouselComponent } from './promo-carousel/promo-carousel.component';
+import { CategoryCarouselComponent } from './category-carousel/category-carousel.component';
+import { SpecialOffersComponent } from './special-offers/special-offers.component';
+import { OfferService } from '../../core/services/offer.service';
+import { OFFER_SERVICE_STUB } from '../../testing/offer-fixture';
 
 describe('HomeComponent', () => {
-  it('shows the hero, then category browsing, combos and featured dishes in that order', async () => {
+  it('shows the offers carousel instead of the old hero, then category browsing, combos and featured dishes', async () => {
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, SharedModule],
-      declarations: [HomeComponent],
+      declarations: [HomeComponent, PromoCarouselComponent, CategoryCarouselComponent, SpecialOffersComponent],
       providers: [
         { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
+        { provide: RestaurantService, useValue: { getRestaurants: () => of(RESTAURANT_FIXTURE.restaurants) } },
         { provide: CART_STORAGE, useValue: null },
+        { provide: OfferService, useValue: { ...OFFER_SERVICE_STUB } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(HomeComponent);
@@ -24,33 +32,41 @@ describe('HomeComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
 
     expect(el.querySelectorAll('h1').length).toBe(1);
-    expect(el.querySelector('.hero img')?.getAttribute('src')).toBe('assets/images/menu/hero-400.webp');
-    expect(el.querySelector('.hero img')?.getAttribute('loading')).toBeNull();
-    expect(Array.from(el.querySelectorAll('h2')).map((h) => h.textContent?.trim())).toEqual([
+    expect(el.querySelector('h1')?.textContent).toBe('Urban Bites');
+    expect(el.querySelector('.hero')).toBeNull();
+    expect(el.textContent).not.toContain('Nepali favourites and café classics');
+    expect(el.textContent).not.toContain('Browse the menu');
+    expect(el.querySelectorAll('.promo__slide').length).toBe(3);
+    // The carousel comes first, before every section below it.
+    const promo = el.querySelector('app-promo-carousel')!;
+    expect(promo.compareDocumentPosition(el.querySelector('.home__browse')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(Array.from(el.querySelectorAll('section:not(.promo) h2')).map((h) => h.textContent?.trim())).toEqual([
       'Browse by category',
-      'Combos & deals',
+      'Special Offers',
       'Featured dishes',
     ]);
     expect(el.textContent).not.toContain('Explore the menu');
     expect(el.querySelectorAll('app-food-card').length).toBe(1);
   });
 
-  it('links each category, pictured by its featured or first dish, to the filtered menu', async () => {
+  it('links each category, pictured by its featured or first dish, to its platform-wide category page', async () => {
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, SharedModule],
-      declarations: [HomeComponent],
+      declarations: [HomeComponent, PromoCarouselComponent, CategoryCarouselComponent, SpecialOffersComponent],
       providers: [
         { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
+        { provide: RestaurantService, useValue: { getRestaurants: () => of(RESTAURANT_FIXTURE.restaurants) } },
         { provide: CART_STORAGE, useValue: null },
+        { provide: OfferService, useValue: { ...OFFER_SERVICE_STUB } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
     const links = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.home__cat-link'),
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.cats__link'),
     );
 
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/menu?category=cat-a', '/menu?category=cat-b']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/categories/cafe-a', '/categories/cat-b']);
     expect(links.map((a) => a.textContent?.trim())).toEqual(['Café A', 'Cat B']);
     // Cat A's featured dish is a1; Cat B has no featured dish, so its first dish b1 is used.
     expect(links.map((a) => a.querySelector('img')?.getAttribute('src'))).toEqual([
@@ -68,44 +84,55 @@ describe('HomeComponent', () => {
     };
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, SharedModule],
-      declarations: [HomeComponent],
+      declarations: [HomeComponent, PromoCarouselComponent, CategoryCarouselComponent, SpecialOffersComponent],
       providers: [
         { provide: MenuService, useValue: { getMenu: () => of(menu), getAllMenus: () => of(menu) } },
+        { provide: RestaurantService, useValue: { getRestaurants: () => of(RESTAURANT_FIXTURE.restaurants) } },
         { provide: CART_STORAGE, useValue: null },
+        { provide: OfferService, useValue: { ...OFFER_SERVICE_STUB } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.home__cat-link').length).toBe(2);
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.cats__link').length).toBe(2);
   });
 
-  it('shows an honest empty state for combos, with no products, prices or cart actions', async () => {
+  it('has no Combos & deals section or its "Browse the full menu" link', async () => {
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, SharedModule],
-      declarations: [HomeComponent],
+      declarations: [HomeComponent, PromoCarouselComponent, CategoryCarouselComponent, SpecialOffersComponent],
       providers: [
         { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
+        { provide: RestaurantService, useValue: { getRestaurants: () => of(RESTAURANT_FIXTURE.restaurants) } },
         { provide: CART_STORAGE, useValue: null },
+        { provide: OfferService, useValue: { ...OFFER_SERVICE_STUB } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
-    const combos = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.home__combos')!;
+    const el = fixture.nativeElement as HTMLElement;
 
-    expect(combos.textContent).toContain('No combos or deals are available right now.');
-    expect(combos.textContent).not.toMatch(/NPR|Rs/);
-    expect(combos.querySelectorAll('button, app-food-card').length).toBe(0);
-    expect(combos.querySelector('a')?.getAttribute('href')).toBe('/menu');
+    expect(el.querySelector('.home__combos, #combos-heading')).toBeNull();
+    expect(el.textContent).not.toContain('Combos');
+    expect(el.textContent).not.toContain('No combos or deals are available right now.');
+    expect(el.textContent).not.toContain('Browse the full menu');
+    expect(el.querySelector('a[href="/menu"]')).toBeNull();
+    // The sections around it are still there.
+    expect(el.querySelector('app-promo-carousel')).not.toBeNull();
+    expect(el.querySelector('.home__browse app-category-carousel')).not.toBeNull();
+    expect(el.querySelector('.home__featured app-food-card')).not.toBeNull();
   });
 
   it('adds a featured dish to the cart from its card', async () => {
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, SharedModule],
-      declarations: [HomeComponent],
+      declarations: [HomeComponent, PromoCarouselComponent, CategoryCarouselComponent, SpecialOffersComponent],
       providers: [
         { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
+        { provide: RestaurantService, useValue: { getRestaurants: () => of(RESTAURANT_FIXTURE.restaurants) } },
         { provide: CART_STORAGE, useValue: null },
+        { provide: OfferService, useValue: { ...OFFER_SERVICE_STUB } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(HomeComponent);
@@ -115,5 +142,26 @@ describe('HomeComponent', () => {
     )!;
     button.click();
     expect(TestBed.inject(CartService).quantityOf('a1')).toBe(1);
+  });
+
+  it('keeps the carousel, categories and Featured dishes when offers fail to load', async () => {
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule, SharedModule],
+      declarations: [HomeComponent, PromoCarouselComponent, CategoryCarouselComponent, SpecialOffersComponent],
+      providers: [
+        { provide: MenuService, useValue: { getMenu: () => of(MENU_FIXTURE), getAllMenus: () => of(MENU_FIXTURE) } },
+        { provide: RestaurantService, useValue: { getRestaurants: () => of(RESTAURANT_FIXTURE.restaurants) } },
+        { provide: CART_STORAGE, useValue: null },
+        { provide: OfferService, useValue: { ...OFFER_SERVICE_STUB, getOffers: () => throwError(() => new Error('offline')) } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.promo__slide').length).toBe(3);
+    expect(el.querySelectorAll('.cats__link').length).toBeGreaterThan(0);
+    expect(el.querySelectorAll('app-food-card').length).toBe(1);
+    expect(el.querySelector('.offers__note')?.textContent).toContain("Special offers couldn't be loaded");
+    expect(el.querySelector('[role=alert]')).toBeNull();
   });
 });

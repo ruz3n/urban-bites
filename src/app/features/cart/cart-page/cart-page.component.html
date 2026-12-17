@@ -9,7 +9,7 @@
 
   <div *ngIf="(removedUnavailable$ | async) as removed" class="cart-page__notice" role="alert">
     <span>
-      {{ removed === 1 ? 'One dish in your saved cart is' : removed + ' dishes in your saved cart are' }}
+      {{ removed === 1 ? 'One item in your saved cart is' : removed + ' items in your saved cart are' }}
       no longer available and {{ removed === 1 ? 'was' : 'were' }} removed.
     </span>
     <button type="button" class="ub-btn ub-btn--ghost ub-btn--sm cart-page__dismiss" (click)="cart.dismissRemovedNotice()">
@@ -18,7 +18,17 @@
   </div>
 
   <ng-container *ngIf="view$ | async as view; else loading">
-    <div *ngIf="view.entries.length; else empty" class="cart-page__layout">
+    <div *ngIf="view.pricing.rejected.length as unpriced" class="cart-page__notice cart-page__unpriced" role="alert">
+      <span>
+        {{ unpriced === 1 ? 'One item in your cart' : unpriced + ' items in your cart' }} can't be priced right now
+        and {{ unpriced === 1 ? "isn't" : "aren't" }} included in the total.
+      </span>
+      <button type="button" class="ub-btn ub-btn--ghost ub-btn--sm cart-page__dismiss" (click)="removeUnpriced(view)">
+        Remove {{ unpriced === 1 ? 'it' : 'them' }}
+      </button>
+    </div>
+
+    <div *ngIf="view.entries.length || view.offers.length; else empty" class="cart-page__layout">
       <section class="cart-page__lines" aria-labelledby="cart-items-heading">
         <h2 id="cart-items-heading" class="ub-visually-hidden">Items in your cart</h2>
         <p *ngIf="restaurant$ | async as restaurant" class="cart-page__restaurant">
@@ -61,12 +71,115 @@
               <span class="ub-visually-hidden">Line total </span>NPR {{ entry.lineTotal | number: '1.0-0' }}
             </p>
           </li>
+
+          <li *ngFor="let entry of view.offers; trackBy: trackByOffer" class="line offer" [attr.data-offer]="entry.offer.id">
+            <img
+              class="line__image"
+              [src]="image(entry.offer.image).src"
+              [attr.srcset]="image(entry.offer.image).srcset"
+              sizes="96px"
+              [alt]="entry.offer.imageAlt"
+              width="400"
+              height="300"
+              loading="lazy"
+              decoding="async"
+            />
+            <div class="line__body">
+              <p class="offer__status" [class.offer__status--held]="entry.status === 'held'">
+                {{ entry.status === 'applied' ? 'Offer applied' : 'Offer on hold' }}
+              </p>
+              <h3 class="line__name">{{ entry.offer.title }}</h3>
+              <ul class="offer__items" [attr.aria-label]="'Included in ' + entry.offer.title">
+                <li *ngFor="let part of entry.items">
+                  {{ part.quantity }} × {{ part.item.name }}<ng-container *ngIf="part.free"> ({{ part.free }} free)</ng-container>
+                </li>
+              </ul>
+              <p *ngIf="entry.offer.type === 'bogo'" class="line__unit">
+                You get {{ entry.items[0].quantity }} {{ entry.items[0].item.name }}s and pay for {{ entry.items[0].quantity - entry.items[0].free }}.
+              </p>
+              <p class="line__unit">
+                Regular price NPR {{ entry.regularValue | number: '1.0-0' }} · Offer price NPR {{ entry.offerPrice | number: '1.0-0' }}<ng-container
+                  *ngIf="entry.status === 'applied'"> · You save NPR {{ entry.discount | number: '1.0-0' }}</ng-container>
+              </p>
+              <p *ngIf="entry.offer.type !== 'combo' && entry.status === 'applied'" class="line__unit">
+                Unlocked by NPR {{ entry.offer.minSpend | number: '1.0-0' }} of other menu items.
+              </p>
+              <p *ngIf="entry.hold as hold" class="offer__hold">
+                Add NPR {{ hold.shortfall | number: '1.0-0' }} more of other menu items to use this offer
+                (NPR {{ hold.qualifyingSubtotal | number: '1.0-0' }} of NPR {{ hold.minSpend | number: '1.0-0' }} so far).
+                Only regular menu items count toward the minimum. This offer isn't being charged until then.
+              </p>
+              <div class="line__controls">
+                <app-quantity-stepper
+                  *ngIf="entry.offer.maxPerOrder > 1"
+                  [value]="entry.quantity"
+                  [max]="entry.offer.maxPerOrder"
+                  [itemName]="entry.offer.title"
+                  [announce]="false"
+                  (valueChange)="setOfferQuantity(entry, $event)"
+                ></app-quantity-stepper>
+                <button
+                  type="button"
+                  class="ub-btn ub-btn--ghost line__remove"
+                  [attr.aria-label]="'Remove ' + entry.offer.title + ' from cart'"
+                  (click)="removeOffer(entry)"
+                >Remove</button>
+              </div>
+              <p *ngIf="entry.offer.maxPerOrder === 1" class="line__limit">Once per order.</p>
+              <p *ngIf="entry.offer.maxPerOrder > 1 && entry.quantity >= entry.offer.maxPerOrder" class="line__limit">
+                Maximum of {{ entry.offer.maxPerOrder }} per order.
+              </p>
+            </div>
+            <p class="line__total">
+              <ng-container *ngIf="entry.status === 'applied'; else notCharged">
+                <span class="ub-visually-hidden">Line total </span>NPR {{ entry.charged | number: '1.0-0' }}
+              </ng-container>
+              <ng-template #notCharged>Not charged</ng-template>
+            </p>
+          </li>
         </ul>
+
+        <section *ngIf="(availableOffers$ | async)?.length" class="add-offers" aria-labelledby="add-offers-heading">
+          <h2 id="add-offers-heading" class="ub-h3">Offers you can add</h2>
+          <ul class="add-offers__list" role="list">
+            <li *ngFor="let offer of availableOffers$ | async; trackBy: trackByOfferId" class="add-offers__item" [attr.data-add-offer]="offer.id">
+              <div>
+                <p class="line__name">{{ offer.title }}</p>
+                <p class="line__unit">{{ offer.description }}</p>
+              </div>
+              <button
+                type="button"
+                class="ub-btn ub-btn--secondary ub-btn--sm"
+                [disabled]="inCart(view, offer) >= offer.maxPerOrder"
+                [attr.aria-label]="'Add ' + offer.title + ' to cart'"
+                (click)="cart.addOffer(offer)"
+              >{{ inCart(view, offer) >= offer.maxPerOrder ? 'In cart' : 'Add' }}</button>
+            </li>
+          </ul>
+        </section>
       </section>
 
       <aside class="cart-page__summary" *ngIf="view.summary as summary">
+        <dl *ngIf="view.offers.length" class="offer-totals" aria-label="Offer details">
+          <div><dt>Menu items</dt><dd>NPR {{ view.pricing.itemSubtotal | number: '1.0-0' }}</dd></div>
+          <div><dt>Offers</dt><dd>NPR {{ view.pricing.offerSubtotal | number: '1.0-0' }}</dd></div>
+          <div><dt>Offer savings</dt><dd>NPR {{ view.pricing.discount | number: '1.0-0' }}</dd></div>
+          <div><dt>Counts toward offer minimums</dt><dd>NPR {{ view.pricing.qualifyingSubtotal | number: '1.0-0' }}</dd></div>
+        </dl>
         <app-order-summary [summary]="summary">
-          <a class="ub-btn ub-btn--primary ub-btn--block cart-page__checkout" routerLink="/checkout">Proceed to checkout</a>
+          <ng-container [ngSwitch]="view.checkoutBlock">
+            <a *ngSwitchCase="null" class="ub-btn ub-btn--primary ub-btn--block cart-page__checkout" routerLink="/checkout">Proceed to checkout</a>
+            <ng-container *ngSwitchDefault>
+              <button type="button" class="ub-btn ub-btn--primary ub-btn--block cart-page__checkout" disabled aria-describedby="checkout-blocked">
+                Proceed to checkout
+              </button>
+              <p id="checkout-blocked" class="cart-page__blocked" [ngSwitch]="view.checkoutBlock">
+                <ng-container *ngSwitchCase="'rejected'">Remove the items that can't be priced before checking out.</ng-container>
+                <ng-container *ngSwitchCase="'held'">An offer is on hold. Add more menu items to unlock it, or remove it, to check out.</ng-container>
+                <ng-container *ngSwitchDefault>Add a menu item to check out.</ng-container>
+              </p>
+            </ng-container>
+          </ng-container>
         </app-order-summary>
       </aside>
 

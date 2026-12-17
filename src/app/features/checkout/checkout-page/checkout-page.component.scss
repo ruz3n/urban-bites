@@ -169,3 +169,36 @@
   margin: var(--ub-space-2) 0 var(--ub-space-5);
   color: var(--ub-color-text-muted);
 }
+
+.checkout__offer-status {
+  display: block;
+  font-size: var(--ub-font-size-small);
+  font-weight: var(--ub-font-weight-semibold);
+  color: var(--ub-color-sage-strong);
+
+  &--held {
+    color: var(--ub-color-accent-strong);
+  }
+}
+
+.checkout__offer-items,
+.checkout__offer-price {
+  display: block;
+  font-size: var(--ub-font-size-small);
+  color: var(--ub-color-text-muted);
+}
+
+.checkout__offer-totals {
+  margin: 0 0 var(--ub-space-4);
+  font-size: var(--ub-font-size-small);
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--ub-space-4);
+  }
+
+  dd {
+    margin: 0;
+  }
+}

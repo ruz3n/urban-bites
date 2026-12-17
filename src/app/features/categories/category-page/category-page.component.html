@@ -1,0 +1,63 @@
+<ng-container *ngIf="state$ | async as state">
+  <div *ngIf="state.status === 'loading'" class="ub-container ub-section" role="status">Loading the category…</div>
+
+  <div *ngIf="state.status === 'error'" class="ub-container ub-section" role="alert">
+    <p class="category__message">This category couldn't be loaded. Check your connection and try again.</p>
+    <button type="button" class="ub-btn ub-btn--secondary" (click)="retry()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="state.status === 'ready'">
+    <div *ngIf="state.data as results; else missing" class="ub-container ub-section">
+      <p class="ub-eyebrow category__eyebrow">Category</p>
+      <h1 class="ub-h1 category__title">{{ results.category.name }}</h1>
+      <p *ngIf="results.category.description" class="ub-body-lg category__lead">{{ results.category.description }}</p>
+      <p *ngIf="results.groups.length; else empty" class="category__summary">{{ summary(results) }}</p>
+      <ng-template #empty>
+        <p class="category__summary">
+          No restaurant has dishes in this category right now. <a routerLink="/restaurants">Browse the restaurants</a>.
+        </p>
+      </ng-template>
+
+      <section
+        *ngFor="let group of results.groups; trackBy: trackGroup"
+        class="category__group"
+        [attr.aria-labelledby]="'restaurant-' + group.restaurant.id"
+      >
+        <h2 class="ub-h2 category__restaurant" [id]="'restaurant-' + group.restaurant.id">
+          <a [routerLink]="restaurantLink(group.restaurant.id)">{{ group.restaurant.name }}</a>
+        </h2>
+        <ul class="ub-grid category__list" role="list">
+          <li *ngFor="let item of group.items; trackBy: trackItem">
+            <app-food-card
+              [name]="item.name"
+              [description]="item.description"
+              [price]="item.price"
+              [vegetarian]="item.vegetarian"
+              [featured]="item.featured"
+              [imageUrl]="image(item).src"
+              [imageSrcset]="image(item).srcset"
+              [imageSizes]="cardSizes"
+              [imageAlt]="item.imageAlt"
+              [link]="dishLink(group.restaurant.id, item.id)"
+            >
+              <button
+                cardActions
+                type="button"
+                class="ub-btn ub-btn--primary"
+                [attr.aria-label]="'Add ' + item.name + ' from ' + group.restaurant.name + ' to cart'"
+                (click)="addToCart(item)"
+              >Add</button>
+            </app-food-card>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <ng-template #missing>
+      <div class="ub-container ub-section">
+        <h1 class="ub-h1 category__title">Category not found</h1>
+        <p class="category__message">We couldn't find that category. <a routerLink="/">Back to home</a></p>
+      </div>
+    </ng-template>
+  </ng-container>
+</ng-container>

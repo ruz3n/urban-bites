@@ -28,12 +28,32 @@ const ORDER: PlacedOrder = {
   summary: { itemCount: 2, subtotal: 600, fulfilment: 'delivery', deliveryFee: 100, total: 700 },
 };
 
+/** A version 3 order: one dish, Buy 1 Get 1 Free and a combo, for offers no longer on sale. */
+const OFFER_ORDER: PlacedOrder = {
+  version: 3,
+  reference: 'UB-20261214-OFFR',
+  restaurant: { id: R, name: 'Default Test Restaurant' },
+  placedAt: '2026-12-14T07:00:00.000Z',
+  fulfilment: 'pickup',
+  customer: { name: 'Bikash', phone: '9712345678' },
+  notes: '',
+  lines: [{ itemId: 'a1', name: 'Alpha Dumpling', unitPrice: 100, quantity: 3, lineTotal: 300 }],
+  offers: [
+    { offerId: 'gone-bogo', type: 'bogo', restaurantId: R, title: 'Retired BOGO', description: 'Old.', quantity: 1,
+      items: [{ itemId: 'a2', name: 'Alpha Curry', quantity: 2, free: 1, unitPrice: 250 }], regularValue: 500, price: 250, discount: 250, minSpend: 300 },
+    { offerId: 'gone-combo', type: 'combo', restaurantId: R, title: 'Retired Combo', description: 'Old.', quantity: 2,
+      items: [{ itemId: 'a1', name: 'Alpha Dumpling', quantity: 2, free: 0, unitPrice: 100 }, { itemId: 'b1', name: 'Beta Soda', quantity: 2, free: 0, unitPrice: 90 }],
+      regularValue: 380, price: 300, discount: 80, minSpend: null },
+  ],
+  summary: { itemCount: 6, subtotal: 850, fulfilment: 'pickup', deliveryFee: 0, total: 850, itemSubtotal: 300, offerSubtotal: 550, qualifyingSubtotal: 300, discount: 330 },
+};
+
 describe('OrderConfirmationComponent', () => {
   let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let store: Map<string, string>;
 
   beforeEach(async () => {
-    store = new Map([[ORDERS_STORAGE_KEY, JSON.stringify([ORDER, { ...ORDER, reference: 'UB-20261214-PICK', restaurant: { id: OTHER_RESTAURANT_ID, name: 'Other Test Restaurant' }, fulfilment: 'pickup', customer: { name: 'Bikash', phone: '9712345678' }, notes: '', summary: { ...ORDER.summary, fulfilment: 'pickup', deliveryFee: 0, total: 600 } }])]]);
+    store = new Map([[ORDERS_STORAGE_KEY, JSON.stringify([ORDER, { ...ORDER, reference: 'UB-20261214-PICK', restaurant: { id: OTHER_RESTAURANT_ID, name: 'Other Test Restaurant' }, fulfilment: 'pickup', customer: { name: 'Bikash', phone: '9712345678' }, notes: '', summary: { ...ORDER.summary, fulfilment: 'pickup', deliveryFee: 0, total: 600 } }, OFFER_ORDER])]]);
     params$ = new BehaviorSubject(convertToParamMap({ reference: ORDER.reference }));
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, SharedModule],
@@ -102,5 +122,25 @@ describe('OrderConfirmationComponent', () => {
       orderTitleResolver({ paramMap: convertToParamMap({ reference }) } as ActivatedRouteSnapshot, {} as never));
     expect(resolve(ORDER.reference)).toBe('Order UB-20261214-K7QX | Urban Bites');
     expect(resolve('UB-20261214-NONE')).toBe('Order not found | Urban Bites');
+  });
+
+  it('shows the offers applied to a version 3 order from its snapshot, with savings and totals', () => {
+    params$.next(convertToParamMap({ reference: 'UB-20261214-OFFR' }));
+    const { el } = render();
+    const headings = Array.from(el.querySelectorAll('.confirmation__heading')).map((h) => h.textContent?.trim());
+    expect(headings).toEqual(['Pickup — free', 'Items', 'Offers applied']);
+    const offer = (id: string) => el.querySelector<HTMLElement>(`[data-offer="${id}"]`)?.innerText.replace(/\s+/g, ' ').trim();
+    expect(offer('gone-bogo')).toBe('Retired BOGO 2 × Alpha Curry (1 free) Regular price NPR 500 · You saved NPR 250 NPR 250');
+    expect(offer('gone-combo')).toBe('Retired Combo × 2 2 × Alpha Dumpling, 2 × Beta Soda Regular price NPR 380 · You saved NPR 80 NPR 300');
+    expect(Array.from(el.querySelectorAll<HTMLElement>('.confirmation__offer-totals div')).map((d) => d.innerText.replace(/\s+/g, ' ').trim()))
+      .toEqual(['Menu items NPR 300', 'Offers NPR 550', 'Offer savings NPR 330']);
+    const rows = Array.from(el.querySelectorAll('.summary__row')).map((r) => Array.from(r.children).map((c) => c.textContent?.trim()).join(' = '));
+    expect(rows).toEqual(['Subtotal (6 items) = NPR 850', 'Pickup = Free', 'Total = NPR 850']);
+  });
+
+  it('shows no offer section for version 2 orders', () => {
+    const { el } = render();
+    expect(el.textContent).not.toContain('Offers applied');
+    expect(el.querySelector('[data-offer], .confirmation__offer-totals')).toBeNull();
   });
 });
