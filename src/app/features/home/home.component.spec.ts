@@ -8,7 +8,7 @@ import { MenuService } from '../../core/services/menu.service';
 import { RestaurantService } from '../../core/services/restaurant.service';
 import { SharedModule } from '../../shared/shared.module';
 import { MENU_FIXTURE_SORTED as MENU_FIXTURE, RESTAURANT_FIXTURE } from '../../testing/menu-fixture';
-import { HomeComponent } from './home.component';
+import { FEATURED_LIMIT, HomeComponent } from './home.component';
 import { PromoCarouselComponent } from './promo-carousel/promo-carousel.component';
 import { CategoryCarouselComponent } from './category-carousel/category-carousel.component';
 import { SpecialOffersComponent } from './special-offers/special-offers.component';
@@ -165,5 +165,25 @@ describe('HomeComponent', () => {
     expect(el.querySelectorAll('.home__featured app-food-card').length).toBe(1);
     expect(el.querySelector('.offers__note')?.textContent).toContain("Special offers couldn't be loaded");
     expect(el.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('shows only the first FEATURED_LIMIT featured dishes, in menu order, without repeats', async () => {
+    const items = MENU_FIXTURE.items.map((item, i) => ({ ...item, featured: i < FEATURED_LIMIT + 2 }));
+    const menu = { ...MENU_FIXTURE, items };
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule, SharedModule],
+      declarations: [HomeComponent, PromoCarouselComponent, CategoryCarouselComponent, SpecialOffersComponent],
+      providers: [
+        { provide: MenuService, useValue: { getMenu: () => of(menu), getAllMenus: () => of(menu) } },
+        { provide: RestaurantService, useValue: { getRestaurants: () => of(RESTAURANT_FIXTURE.restaurants) } },
+        { provide: CART_STORAGE, useValue: null },
+        { provide: OfferService, useValue: { ...OFFER_SERVICE_STUB } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    const names = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.home__featured .food-card__name')).map((n) => n.textContent?.trim());
+    expect(FEATURED_LIMIT).toBe(4);
+    expect(names).toEqual(items.slice(0, FEATURED_LIMIT).map((i) => i.name));
   });
 });

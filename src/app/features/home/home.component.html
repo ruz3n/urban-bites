@@ -22,7 +22,7 @@
 
     <section class="ub-container ub-section home__featured" aria-labelledby="featured-heading">
       <h2 id="featured-heading" class="ub-h2">Featured dishes</h2>
-      <ul class="ub-grid home__list" role="list">
+      <ul class="ub-grid home__list home__list--row" role="list">
         <li *ngFor="let entry of state.data.featured; trackBy: trackById">
           <app-food-card
             [name]="entry.item.name"

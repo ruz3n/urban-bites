@@ -15,10 +15,12 @@ interface HomeData {
   categories: CategoryEntry[];
 }
 
+export const FEATURED_LIMIT = 4;
+
 @Component({
   selector: 'app-home',
   templateUrl: './home.component.html',
-  styleUrls: ['./home.component.scss'],
+  styleUrls: ['./home.component.scss', './home-featured.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeComponent {
@@ -36,6 +38,8 @@ export class HomeComponent {
             return {
               featured: menu.items
                 .filter((item) => item.featured)
+                // As many as fit one desktop row (4 × 260px+ cards in the 1200px container).
+                .slice(0, FEATURED_LIMIT)
                 .map((item) => ({ item, category: names.get(item.categoryId) ?? '' })),
               categories,
             };

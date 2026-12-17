@@ -1,0 +1,18 @@
+@use '../../../styles/mixins' as m;
+
+// Homepage Featured dishes: one row that scrolls inside itself, like the offer rows, until the
+// container is wide enough (xl) for all FEATURED_LIMIT cards in the existing grid.
+.home__list--row {
+  @include m.down('xl') {
+    grid-template-columns: none;
+    grid-auto-columns: min(280px, 85%);
+    grid-auto-flow: column;
+    padding-bottom: var(--ub-space-2);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+
+    > li {
+      scroll-snap-align: start;
+    }
+  }
+}
